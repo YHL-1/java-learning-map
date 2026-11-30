@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>15 天冲刺计划 · 八股 + 项目 + Agent</title>
+<style>
+:root{
+  --bg:#070b14; --panel:#0e1728; --panel2:#101c31;
+  --line:rgba(151,171,209,.15); --line2:rgba(151,171,209,.28);
+  --text:#e9effc; --text2:#c3cee4; --muted:#8b99b3; --faint:#5d6a83;
+  --amber:#f59e0b; --gold:#fbbf24; --green:#3ddc97; --cyan:#22d3ee; --violet:#a78bfa; --rose:#fb7185; --lime:#a3e635;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  --font:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);
+  font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(ellipse 50% 40% at 8% -6%,rgba(245,158,11,.10),transparent 60%),
+    radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.08),transparent 62%);
+  background-attachment:fixed}
+a{color:inherit}
+::selection{background:var(--amber);color:#1a1000}
+.wrap{max-width:900px;margin:0 auto;padding:44px clamp(14px,4vw,32px) 90px}
+
+/* ---------- header ---------- */
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.2em;
+  color:var(--amber);margin:0 0 10px}
+h1{font-size:clamp(26px,3.6vw,40px);line-height:1.15;margin:0 0 12px;letter-spacing:-.03em}
+h1 em{font-style:normal;background:linear-gradient(100deg,var(--amber),#fde68a 45%,var(--rose));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:14px;margin:0 0 24px;max-width:640px}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 20px}
+.stat{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.025)}
+.stat .lb{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--faint);margin-bottom:6px}
+.stat .vl{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .vl small{font-size:12px;font-weight:400;color:var(--muted);margin-left:3px}
+.stat.a .vl{color:var(--amber)}
+.stat.b .vl{color:var(--green)}
+.stat.c .vl{color:var(--cyan)}
+
+.bar{height:9px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin:0 0 22px}
+.bar i{display:block;height:100%;width:0;border-radius:inherit;transition:width .4s cubic-bezier(.2,.8,.3,1);
+  background:linear-gradient(90deg,var(--amber),var(--gold));box-shadow:0 0 16px rgba(245,158,11,.5)}
+
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 28px}
+.tools button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);
+  border-radius:9px;padding:7px 14px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.tools button:hover{background:rgba(255,255,255,.1);color:#fff}
+.tools button.on{border-color:var(--amber);color:var(--amber);background:rgba(245,158,11,.1)}
+
+/* ---------- week divider ---------- */
+.wk{display:flex;align-items:center;gap:12px;margin:34px 0 16px;font-family:var(--mono);
+  font-size:11px;letter-spacing:.16em;color:var(--faint)}
+.wk::after{content:"";flex:1;height:1px;background:var(--line)}
+.wk b{color:var(--amber);font-weight:700}
+
+/* ---------- day card ---------- */
+.day{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.022);
+  margin:0 0 12px;overflow:hidden;transition:.25s}
+.day:hover{border-color:var(--line2)}
+.day.today{border-color:rgba(245,158,11,.5);background:linear-gradient(160deg,rgba(245,158,11,.08),rgba(255,255,255,.02));
+  box-shadow:0 0 30px rgba(245,158,11,.12)}
+.day.flash{animation:flash 1.4s ease}
+@keyframes flash{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}40%{box-shadow:0 0 0 4px rgba(245,158,11,.35)}}
+
+.dhead{display:flex;align-items:center;gap:12px;padding:13px 18px;cursor:pointer;user-select:none}
+.dnum{font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:.06em;
+  color:#1a1000;background:linear-gradient(140deg,var(--amber),var(--gold));
+  border-radius:7px;padding:3px 9px;flex:0 0 auto}
+.day.today .dnum{box-shadow:0 0 14px rgba(245,158,11,.5)}
+.ddate{font-family:var(--mono);font-size:12px;color:var(--muted);flex:0 0 auto}
+.dtheme{font-size:14.5px;font-weight:600;flex:1;min-width:0}
+.dpct{font-family:var(--mono);font-size:11.5px;color:var(--faint);flex:0 0 auto}
+.dpct.done{color:var(--green)}
+.darrow{color:var(--faint);font-size:11px;transition:.25s;flex:0 0 auto}
+.day.collapsed .darrow{transform:rotate(-90deg)}
+
+.tasks{padding:0 18px 14px;display:block}
+.day.collapsed .tasks{display:none}
+.task{display:flex;align-items:flex-start;gap:10px;padding:8px 0;cursor:pointer;
+  border-top:1px dashed rgba(151,171,209,.1);font-size:13.5px}
+.task:first-child{border-top:0}
+.task input{appearance:none;width:17px;height:17px;flex:0 0 auto;margin:3px 0 0;
+  border:1px solid var(--line2);border-radius:5px;background:rgba(255,255,255,.03);
+  cursor:pointer;transition:.2s;position:relative}
+.task input:checked{border-color:var(--green);background:rgba(61,220,151,.18)}
+.task input:checked::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;
+  font-size:11px;color:var(--green)}
+.task .tk{font-family:var(--mono);font-size:10.5px;padding:2px 7px;border-radius:5px;flex:0 0 auto;
+  letter-spacing:.05em;margin-top:2px}
+.tk.m{color:var(--cyan);background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.2)}
+.tk.a{color:var(--violet);background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.2)}
+.tk.e{color:var(--amber);background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2)}
+.task .tt{flex:1;min-width:0;color:var(--text2);line-height:1.6}
+.task .tt b{color:var(--text);font-weight:600}
+.task .tt a{color:var(--cyan);text-decoration:none;border-bottom:1px dotted rgba(34,211,238,.4)}
+.task input:checked ~ .tt{color:var(--faint);text-decoration:line-through}
+.task input:checked ~ .tt b{color:var(--faint)}
+
+footer{margin-top:44px;text-align:center;color:var(--faint);font-size:11.5px;font-family:var(--mono);line-height:2}
+@media(max-width:640px){
+  .stats{grid-template-columns:1fr}
+  .dtheme{font-size:13.5px}
+  .ddate{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="kicker">2026-11-30 → 2026-12-14 · 15 天</p>
+  <h1>冲刺<em>进度</em>看板</h1>
+  <p class="sub">一周八股、一周项目。每天三块：上午 / 下午 / 晚上。勾选自动保存到本地，换设备不同步。</p>
+
+  <div class="stats">
+    <div class="stat a">
+      <div class="lb">距 12-14 截止</div>
+      <div class="vl" id="sCountdown">—<small>天</small></div>
+    </div>
+    <div class="stat b">
+      <div class="lb">总进度</div>
+      <div class="vl" id="sProgress">0<small>%</small></div>
+    </div>
+    <div class="stat c">
+      <div class="lb">已完成任务</div>
+      <div class="vl" id="sDone">0<small>/ 45</small></div>
+    </div>
+  </div>
+
+  <div class="bar"><i id="bar"></i></div>
+
+  <div class="tools">
+    <button id="btnTodo">只看未完成</button>
+    <button id="btnRandom">随机抽查</button>
+    <button id="btnCollapse">折叠全部</button>
+    <button id="btnReset">重置</button>
+  </div>
+
+  <div id="list"></div>
+
+  <footer>
+    数据保存在浏览器 localStorage（键：<code>java-sprint-15d-v1</code>）<br>
+    清理浏览器数据会丢失，重要进度请截图留存
+  </footer>
+</div>
+
+<script>
+const START = '2026-11-30';
+const END   = '2026-12-14';
+const KEY   = 'java-sprint-15d-v1';
+
+// k: m=上午 a=下午 e=晚上
+const PLAN = [
+  { w:1, d:1, date:'2026-11-30', wd:'周一', theme:'并发 ①② ｜ 线程模型 + JMM', tasks:[
+    { k:'m', t:'<b>并发①</b> 线程状态 / 中断 / join / 线程池七参数与拒绝策略' },
+    { k:'a', t:'<b>并发②</b> JMM / volatile / happens-before / DCL 单例' },
+    { k:'e', t:'合上资料，口述线程池执行流程（录音回听）' },
+  ]},
+  { w:1, d:2, date:'2026-12-01', wd:'周二', theme:'并发 ③④ ｜ 锁 + 并发容器', tasks:[
+    { k:'m', t:'<b>并发③</b> synchronized 锁升级 / Monitor / AQS / ReentrantLock / Condition' },
+    { k:'a', t:'<b>并发④</b> CAS/ABA / 原子类 / BlockingQueue / ThreadLocal' },
+    { k:'e', t:'默画锁升级 + AQS 队列，对照 <a href="w06-d02-concurrenthashmap.html">W06 D2</a> 的锁粒度演进' },
+  ]},
+  { w:1, d:3, date:'2026-12-02', wd:'周三', theme:'JVM ｜ 内存 + GC + 类加载', tasks:[
+    { k:'m', t:'<b>JVM①</b> 运行时数据区 / 对象布局 / OOM 类型' },
+    { k:'a', t:'<b>JVM②</b> GC 分代 / G1 / GC 日志 / 类加载 / 双亲委派' },
+    { k:'e', t:'20 题快问快答（JVM），错题回填脑图' },
+  ]},
+  { w:1, d:4, date:'2026-12-03', wd:'周四', theme:'Spring ｜ IoC + AOP + 事务', tasks:[
+    { k:'m', t:'<b>Spring①</b> IoC / Bean 生命周期 / 三级缓存解决循环依赖' },
+    { k:'a', t:'<b>Spring②</b> AOP 代理 / 事务传播 / 失效场景 / Boot 自动配置' },
+    { k:'e', t:'画 Bean 生命周期图 + 20 题' },
+  ]},
+  { w:1, d:5, date:'2026-12-04', wd:'周五', theme:'MySQL ｜ 索引 + 事务', tasks:[
+    { k:'m', t:'<b>MySQL①</b> B+ 树 / 聚簇与二级索引 / 回表 / 最左前缀' },
+    { k:'a', t:'<b>MySQL②</b> 事务 / MVCC / ReadView / 间隙锁 / SQL 优化 + MyBatis' },
+    { k:'e', t:'手写 3 条 SQL，用 EXPLAIN 分析执行计划' },
+  ]},
+  { w:1, d:6, date:'2026-12-05', wd:'周六', theme:'Redis ｜ 核心 + 缓存治理', tasks:[
+    { k:'m', t:'<b>Redis①</b> 数据结构 / 编码 / 持久化 / 单线程模型' },
+    { k:'a', t:'<b>Redis②</b> 缓存穿透击穿雪崩 / 一致性 / 分布式锁 / 热 Key' },
+    { k:'e', t:'画缓存一致性方案 + 20 题' },
+  ]},
+  { w:1, d:7, date:'2026-12-06', wd:'周日', theme:'总复盘 ｜ 把知识钉住', tasks:[
+    { k:'m', t:'<b>四张脑图</b>：并发 / JVM / Spring / 数据层，各一张，手画' },
+    { k:'a', t:'<b>100 题快问快答</b>（本周全部考点），错题标红' },
+    { k:'e', t:'<b>简历 v1</b> 起草（先写结构，项目细节后补）' },
+  ]},
+
+  { w:2, d:8, date:'2026-12-07', wd:'周一', theme:'项目1 ｜ 骨架 + 领域层', tasks:[
+    { k:'m', t:'<b>项目1</b> Maven 多模块骨架 + domain（Order / OrderItem / Money）' },
+    { k:'a', t:'<b>项目1</b> service + 责任链校验（照 <a href="w06-d06-project.html">W06 D6</a> 的设计实现）' },
+    { k:'e', t:'Python 语法速通（有 Java 基础，3h 够：dict/推导式/装饰器/Pydantic）' },
+  ]},
+  { w:2, d:9, date:'2026-12-08', wd:'周二', theme:'项目1 ｜ 策略支付 + 数据层', tasks:[
+    { k:'m', t:'<b>项目1</b> 策略支付 + 统一返回 + 全局异常处理' },
+    { k:'a', t:'<b>项目1</b> 接 MySQL（建表 + 索引）+ MyBatis' },
+    { k:'e', t:'Python async/await + httpx + 重试' },
+  ]},
+  { w:2, d:10, date:'2026-12-09', wd:'周三', theme:'项目1 ｜ 缓存 + 压测 + 部署', tasks:[
+    { k:'m', t:'<b>项目1</b> Redis 缓存 + 分布式锁防超卖 + 幂等' },
+    { k:'a', t:'<b>项目1</b> 压测（记录 QPS / P99 / 命中率）+ 部署 + README + 架构图' },
+    { k:'e', t:'<b>Agent①</b> 模型调用 + function calling + 错误重试' },
+  ]},
+  { w:2, d:11, date:'2026-12-10', wd:'周四', theme:'项目2 ｜ 立项 + 后端骨架', tasks:[
+    { k:'m', t:'<b>项目2 立项</b> 定场景（建议：用笔记做 RAG 问答）+ 画数据流' },
+    { k:'a', t:'<b>项目2</b> FastAPI 后端 + 向量库（Chroma / pgvector）' },
+    { k:'e', t:'<b>Agent②</b> 文档切分策略 + embedding + 检索' },
+  ]},
+  { w:2, d:12, date:'2026-12-11', wd:'周五', theme:'项目2 ｜ 检索 + 生成 + 前端', tasks:[
+    { k:'m', t:'<b>项目2</b> 检索 → 拼 prompt → 生成 → 引用溯源' },
+    { k:'a', t:'<b>项目2</b> 前端页面（复用笔记里的深色样式）' },
+    { k:'e', t:'<b>Agent③</b> 评测集 20 条，记录检索准确率' },
+  ]},
+  { w:2, d:13, date:'2026-12-12', wd:'周六', theme:'项目2 ｜ 流式 + 部署 + 录屏', tasks:[
+    { k:'m', t:'<b>项目2</b> 流式输出（SSE）+ 工具调用（可选）' },
+    { k:'a', t:'<b>项目2</b> 部署上线（Vercel / Railway / 阿里云函数）' },
+    { k:'e', t:'<b>demo 录屏 2 分钟</b> + README 定稿' },
+  ]},
+  { w:2, d:14, date:'2026-12-13', wd:'周日', theme:'简历 + 模拟面试', tasks:[
+    { k:'m', t:'<b>简历定稿</b>：两个项目各写「一句话 + 三个技术点 + 一个量化结果」' },
+    { k:'a', t:'<b>模拟面试</b>：让 AI 当面试官，对每个项目追问 3 层' },
+    { k:'e', t:'补漏：把模拟面试里答不出的点记下来' },
+  ]},
+  { w:2, d:15, date:'2026-12-14', wd:'周一', theme:'缓冲 + 最终检查', tasks:[
+    { k:'m', t:'<b>缓冲日</b>：哪个没完成补哪个（一定会有的）' },
+    { k:'a', t:'<b>最终检查</b>：两个 repo 能跑通、README 完整、部署可访问' },
+    { k:'e', t:'<b>总复盘</b>：15 天清单核对 + 实习期计划（12 月中–2 月）' },
+  ]},
+];
+
+const ALL = PLAN.flatMap(d => d.tasks.map((t,i) => `${d.d}-${i}`));
+let state = load();
+
+function load(){
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+function isoToday(){
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+}
+function daysBetween(a, b){
+  const d1 = new Date(a + 'T00:00:00'), d2 = new Date(b + 'T00:00:00');
+  return Math.round((d2 - d1) / 86400000);
+}
+
+/* ---------- render ---------- */
+const list = document.getElementById('list');
+let curWeek = 0;
+
+PLAN.forEach(day => {
+  if (day.w !== curWeek) {
+    curWeek = day.w;
+    const wk = document.createElement('div');
+    wk.className = 'wk';
+    wk.innerHTML = `<b>WEEK ${day.w}</b> ${day.w === 1 ? '八股一轮（并发 / JVM / Spring / 数据层）' : '项目 + Agent（两个项目落地）'}`;
+    list.appendChild(wk);
+  }
+
+  const el = document.createElement('section');
+  el.className = 'day';
+  el.dataset.day = day.d;
+  if (day.date === isoToday()) el.classList.add('today');
+
+  const head = document.createElement('div');
+  head.className = 'dhead';
+  head.innerHTML = `
+    <span class="dnum">D${day.d}</span>
+    <span class="ddate">${day.date.slice(5).replace('-','/')} ${day.wd}</span>
+    <span class="dtheme">${day.theme}</span>
+    <span class="dpct">0 / ${day.tasks.length}</span>
+    <span class="darrow">▼</span>`;
+  el.appendChild(head);
+
+  const box = document.createElement('div');
+  box.className = 'tasks';
+  day.tasks.forEach((t, i) => {
+    const id = `${day.d}-${i}`;
+    const lab = document.createElement('label');
+    lab.className = 'task';
+    lab.dataset.id = id;
+    const tag = t.k === 'm' ? '上午' : t.k === 'a' ? '下午' : '晚上';
+    lab.innerHTML = `<input type="checkbox" data-id="${id}">
+      <span class="tk ${t.k}">${tag}</span>
+      <span class="tt">${t.t}</span>`;
+    box.appendChild(lab);
+  });
+  el.appendChild(box);
+  list.appendChild(el);
+
+  head.onclick = () => el.classList.toggle('collapsed');
+});
+
+/* ---------- state sync ---------- */
+const boxes = [...document.querySelectorAll('input[type=checkbox]')];
+boxes.forEach(b => {
+  b.checked = !!state[b.dataset.id];
+  b.onchange = () => {
+    if (b.checked) state[b.dataset.id] = 1; else delete state[b.dataset.id];
+    save(); refresh();
+  };
+});
+
+function refresh(){
+  let done = 0;
+  PLAN.forEach(day => {
+    const el = document.querySelector(`.day[data-day="${day.d}"]`);
+    let n = 0;
+    day.tasks.forEach((_, i) => { if (state[`${day.d}-${i}`]) n++; });
+    done += n;
+    const pct = el.querySelector('.dpct');
+    pct.textContent = `${n} / ${day.tasks.length}`;
+    pct.classList.toggle('done', n === day.tasks.length);
+  });
+  const total = ALL.length;
+  const p = Math.round(done / total * 100);
+  document.getElementById('sDone').innerHTML = `${done}<small>/ ${total}</small>`;
+  document.getElementById('sProgress').innerHTML = `${p}<small>%</small>`;
+  document.getElementById('bar').style.width = p + '%';
+}
+
+/* ---------- countdown ---------- */
+(function tick(){
+  const today = isoToday();
+  const left = daysBetween(today, END) + 1;   // 含今天
+  const el = document.getElementById('sCountdown');
+  if (today < START) el.innerHTML = `未开始<small>·${daysBetween(today,START)} 天后</small>`;
+  else if (today > END) el.innerHTML = `已结束`;
+  else el.innerHTML = `${left}<small>天</small>`;
+})();
+
+/* ---------- tools ---------- */
+let todoOnly = false;
+document.getElementById('btnTodo').onclick = e => {
+  todoOnly = !todoOnly;
+  e.target.classList.toggle('on', todoOnly);
+  document.querySelectorAll('.day').forEach(el => {
+    const day = +el.dataset.day;
+    const d = PLAN.find(x => x.d === day);
+    const allDone = d.tasks.every((_, i) => state[`${day}-${i}`]);
+    el.style.display = (todoOnly && allDone) ? 'none' : '';
+  });
+};
+
+document.getElementById('btnRandom').onclick = () => {
+  const pool = ALL.filter(id => !state[id]);
+  if (!pool.length) { alert('全部完成了 🎉'); return; }
+  const id = pool[Math.floor(Math.random() * pool.length)];
+  const el = document.querySelector(`[data-id="${id}"]`);
+  const card = el.closest('.day');
+  card.classList.remove('collapsed');
+  card.scrollIntoView({behavior:'smooth', block:'center'});
+  card.classList.remove('flash');
+  void card.offsetWidth;
+  card.classList.add('flash');
+};
+
+let collapsed = false;
+document.getElementById('btnCollapse').onclick = e => {
+  collapsed = !collapsed;
+  e.target.textContent = collapsed ? '展开全部' : '折叠全部';
+  document.querySelectorAll('.day').forEach(el => el.classList.toggle('collapsed', collapsed));
+};
+
+document.getElementById('btnReset').onclick = () => {
+  if (!confirm('确定清空所有勾选记录？')) return;
+  state = {}; save();
+  boxes.forEach(b => b.checked = false);
+  refresh();
+};
+
+/* ---------- init ---------- */
+refresh();
+const todayCard = document.querySelector('.day.today');
+if (todayCard) setTimeout(() => todayCard.scrollIntoView({behavior:'smooth', block:'start'}), 260);
+</script>
+</body>
+</html>
