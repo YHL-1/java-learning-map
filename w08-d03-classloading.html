@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W08 · D3 · 类加载机制</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1728;--panel2:#101c31;--line:rgba(151,171,209,.15);--line2:rgba(151,171,209,.28);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#f472b6;--c2:#fbcfe8;--green:#3ddc97;--cyan:#22d3ee;--violet:#a78bfa;--rose:#fb7185;--amber:#f59e0b;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(244,114,182,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.07),transparent 62%);background-attachment:fixed}
+a{color:inherit}::selection{background:var(--c);color:#1a0310}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--c),var(--violet));box-shadow:0 0 14px rgba(244,114,182,.7)}
+nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:10px clamp(14px,3vw,40px);backdrop-filter:blur(18px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--c);font-weight:700;white-space:nowrap;margin-right:10px}
+nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(14px,3vw,40px) 90px}
+section{padding:52px 0 8px;opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+section.in{opacity:1;transform:none}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 8px}
+h2{font-size:clamp(23px,2.4vw,31px);margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h2 em{font-style:normal;color:var(--c)}
+.lead{color:var(--muted);margin:0 0 22px;max-width:780px;font-size:14.5px}
+h3{font-size:17px;margin:30px 0 10px;color:var(--text)}
+h3::before{content:"";display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:-1px}
+p{margin:10px 0;color:var(--text2)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}li{margin:5px 0}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(244,114,182,.13);color:var(--c2);padding:1px 6px;border-radius:5px;border:1px solid rgba(244,114,182,.2)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.card.soft{background:rgba(255,255,255,.022)}
+.card.warn{border-color:rgba(251,113,133,.3);background:linear-gradient(160deg,rgba(251,113,133,.09),transparent)}
+.card.tip{border-color:rgba(61,220,151,.28);background:linear-gradient(160deg,rgba(61,220,151,.08),transparent)}
+.card h4{margin:0 0 8px;font-size:14.5px;color:var(--text)}
+pre{background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0;color:#c9d6ee}
+.k{color:#ff9ec7}.t{color:#7dd3fc}.s{color:#a5e887}.c{color:#5d6a83;font-style:italic}.n{color:#ffb454}.m{color:#c4b5fd}
+.anno{display:inline-block;color:var(--faint);font-size:11.5px}
+header.hero{padding:60px 0 20px}
+.hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--c),var(--c2) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--muted)}
+.pill b{color:var(--c);font-weight:700}
+.stepper{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.stage{padding:24px 20px;min-height:140px;position:relative}
+.ctrl{display:flex;gap:8px;align-items:center;padding:10px 15px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl .idx{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+[data-step]{display:none}
+[data-step].on{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.node{border:1px solid var(--line2);border-radius:9px;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:11.5px;transition:.35s;text-align:center;line-height:1.5}
+.node b{display:block;color:var(--c);font-size:11px}
+.node small{color:var(--faint);font-size:10px}
+.node.on{border-color:var(--c);box-shadow:0 0 20px rgba(244,114,182,.22)}
+.node.ok{border-color:var(--green);background:rgba(61,220,151,.1)}
+.node.bad{border-color:var(--rose);background:rgba(251,113,133,.12)}
+.arw{color:var(--faint);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:rgba(255,255,255,.04);color:var(--text);font-weight:600;font-size:12.5px}
+td{color:var(--text2)}
+td code{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.ok{color:var(--green)}.no{color:var(--rose)}.mid{color:var(--amber)}
+details{border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin:9px 0;background:rgba(255,255,255,.022)}
+details[open]{border-color:rgba(244,114,182,.38);background:rgba(244,114,182,.06)}
+summary{cursor:pointer;font-size:14px;color:var(--text2);list-style:none;display:flex;gap:10px;align-items:flex-start}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--c);color:var(--c);font-size:11px;display:grid;place-items:center;font-family:var(--mono);margin-top:3px}
+details p{padding-left:29px;margin:8px 0 2px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}
+.kv b{color:var(--c2);font-family:var(--mono);font-size:12.5px;flex:0 0 auto;min-width:90px}
+.kv span{font-size:13.5px;color:var(--text2)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:56px 0 20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <span class="brand">W08 · D3</span>
+  <a href="#s1">五个阶段</a><a href="#s2">双亲委派</a><a href="#s3">为什么要委派</a>
+  <a href="#s4">打破委派</a><a href="#s5">自定义 Loader</a><a href="#s6">热部署</a><a href="#s7">自测</a>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="kicker">JAVA 后端 · WEEK 08 · DAY 03</p>
+  <h1>类加载<em>机制</em></h1>
+  <p class="lead">".class 文件怎么变成一个能 new 的类"——这中间有五个阶段、三种加载器、一条委派链。这一节的重点是：<b>准备阶段赋零值、初始化阶段赋真值；双亲委派的首要目的不是安全；以及同一个类被两个加载器加载后为什么强转必失败</b>。</p>
+  <div class="meta">
+    <span class="pill">W08 · D3</span><span class="pill">预计 <b>3 h</b></span><span class="pill">产出：<b>自定义 ClassLoader</b></span>
+  </div>
+</header>
+
+<section id="s1">
+  <p class="kicker">01 / LIFECYCLE</p>
+  <h2>类加载的<em>五个阶段</em></h2>
+  <p class="lead">加载、验证、准备、解析、初始化。前四个阶段合称"连接"，但面试最常挖的坑只有一个：<b>准备阶段赋零值，初始化阶段才赋真值</b>。</p>
+
+  <table>
+    <tr><th>阶段</th><th>做什么</th><th>关键点</th></tr>
+    <tr><td><code>加载</code></td><td>① 通过全限定名获取二进制字节流；② 转为方法区运行时数据结构；③ 在堆中生成 <code>Class</code> 对象作为访问入口</td><td>字节流来源不限：文件、jar、网络、动态代理、数据库。<b>数组类由 JVM 直接创建</b>，不由类加载器加载</td></tr>
+    <tr><td><code>验证</code></td><td>文件格式验证、元数据验证、字节码验证、符号引用验证</td><td>魔数 <code>0xCAFEBABE</code>、版本号、是否继承 final 类、栈帧类型是否匹配、跳转是否越界</td></tr>
+    <tr><td><code>准备</code></td><td>为 <code>static</code> 变量分配内存并设置<b>零值</b></td><td>只处理静态变量，不含实例变量；<code>static final</code> 常量（ConstantValue 属性）在这一步就赋真值</td></tr>
+    <tr><td><code>解析</code></td><td>常量池里的<b>符号引用</b>替换为<b>直接引用</b></td><td>可以推迟到初始化之后（动态绑定/晚期解析），这也是多态的实现基础</td></tr>
+    <tr><td><code>初始化</code></td><td>执行 <code>&lt;clinit&gt;()</code>：静态变量赋值 + 静态代码块</td><td>按<b>源码顺序</b>拼进 <code>&lt;clinit&gt;</code>；JVM 保证父类的 <code>&lt;clinit&gt;</code> 先执行</td></tr>
+  </table>
+
+  <h3>准备 vs 初始化：一道必考代码题</h3>
+  <pre><span class="k">public class</span> <span class="t">InitOrder</span> {
+    <span class="k">static int</span> a = <span class="n">1</span>;              <span class="c">// 准备阶段 a = 0；初始化阶段才赋 1</span>
+    <span class="k">static int</span> b;                 <span class="c">// 准备阶段 b = 0</span>
+    <span class="k">static</span> { b = <span class="n">2</span>; }             <span class="c">// 静态块，属于初始化阶段</span>
+    <span class="k">static final int</span> C = <span class="n">3</span>;       <span class="c">// ★ 编译期常量，准备阶段直接就是 3（ConstantValue）</span>
+
+    <span class="k">public static void</span> <span class="m">main</span>(<span class="t">String</span>[] args) {
+        System.out.println(a + <span class="s">","</span> + b + <span class="s">","</span> + C);   <span class="c">// 1,2,3</span>
+    }
+}</pre>
+
+  <div class="card warn">
+    <h4>零值表要背下来（准备阶段的默认值）</h4>
+    <div class="kv"><b>基本类型</b><span><code class="i">int/short/byte/long</code> → 0；<code class="i">float/double</code> → 0.0；<code class="i">char</code> → <code class="i">'\u0000'</code>；<code class="i">boolean</code> → <b>false</b></span></div>
+    <div class="kv"><b>引用类型</b><span><code class="i">null</code></span></div>
+    <div class="kv"><b>坑</b><span>只有被 <code class="i">final</code> 修饰且<b>在编译期能确定值</b>的常量，才会在准备阶段直接赋真值。像 <code class="i">static final int D = new Random().nextInt()</code> 依然要等到初始化</span></div>
+  </div>
+
+  <h3>&lt;clinit&gt; 的执行顺序</h3>
+  <pre><span class="k">public class</span> <span class="t">Order</span> {
+    <span class="k">static int</span> a = <span class="n">1</span>;              <span class="c">// ①</span>
+    <span class="k">static</span> { a = <span class="n">2</span>; b = <span class="n">3</span>; }      <span class="c">// ②</span>
+    <span class="k">static int</span> b = <span class="n">4</span>;              <span class="c">// ③</span>
+
+    <span class="k">public static void</span> <span class="m">main</span>(<span class="t">String</span>[] args) {
+        System.out.println(<span class="s">"a="</span> + a + <span class="s">", b="</span> + b);
+        <span class="c">// a=2, b=4  ← b 先被静态块赋 3，又被 ③ 赋 4 覆盖</span>
+    }
+}</pre>
+  <p><b>结论</b>：静态变量赋值和静态代码块<b>按源码出现的顺序</b>依次执行，谁在后面谁说了算。这跟字段声明位置无关，只跟文本顺序有关。</p>
+
+  <div class="card soft">
+    <h4>另一个经典陷阱：静态块里的前向赋值</h4>
+    <pre style="margin:8px 0 0"><span class="k">public class</span> <span class="t">Forward</span> {
+    <span class="k">static</span> { i = <span class="n">2</span>; }        <span class="c">// 编译通过：可以"赋值"</span>
+    <span class="k">static int</span> i = <span class="n">1</span>;          <span class="c">// 后执行，把 2 覆盖成 1</span>
+    <span class="c">// static { System.out.println(i); }  // 编译错误：Illegal forward reference</span>
+}</pre>
+    <p style="margin-top:8px">Java 允许在声明之前<b>赋值</b>，但不允许<b>读取</b>（illegal forward reference）。所以最终 <code class="i">i = 1</code>，不是 2。</p>
+  </div>
+
+  <h3>触发初始化的六种情况（主动引用）</h3>
+  <table>
+    <tr><th>#</th><th>触发方式</th><th>字节码 / 说明</th></tr>
+    <tr><td>1</td><td><code>new</code> 一个对象，或读取/设置<b>非 final</b> 静态字段</td><td><code>new</code> / <code>getstatic</code> / <code>putstatic</code></td></tr>
+    <tr><td>2</td><td>调用类的静态方法</td><td><code>invokestatic</code></td></tr>
+    <tr><td>3</td><td>反射：<code>Class.forName("...")</code>、<code>newInstance()</code></td><td><code>Class.forName</code> 默认 <code>initialize=true</code></td></tr>
+    <tr><td>4</td><td>初始化子类时，先初始化父类</td><td>JVM 保证父类 <code>&lt;clinit&gt;</code> 先完成</td></tr>
+    <tr><td>5</td><td>虚拟机启动时的主类（含 <code>main</code>）</td><td><code>java Order</code> 会先初始化 <code>Order</code></td></tr>
+    <tr><td>6</td><td><code>MethodHandle</code> 解析结果为 <code>REF_getStatic</code> / <code>REF_putStatic</code> / <code>REF_invokeStatic</code></td><td>JDK 7 动态语言支持引入</td></tr>
+  </table>
+
+  <div class="card">
+    <h4>三种"被动引用"，不会触发初始化（高频考点）</h4>
+    <div class="kv"><b>① 子类引用父类静态字段</b><span><code class="i">Son.PARENT_VALUE</code> → 只初始化 <code class="i">Father</code>，<code class="i">Son</code> 不初始化（只有"初始化子类"才会连带父类，反之不会）</span></div>
+    <div class="kv"><b>② 定义数组</b><span><code class="i">Father[] arr = new Father[10]</code> → 只创建 <code class="i">[LFather</code> 数组类，不初始化 <code class="i">Father</code></span></div>
+    <div class="kv"><b>③ 引用编译期常量</b><span><code class="i">Const.VALUE</code> 若是 <code class="i">static final</code> 基本类型/字符串常量，值在编译期已进入调用方常量池，定义类根本不加载</span></div>
+  </div>
+</section>
+
+<section id="s2">
+  <p class="kicker">02 / DELEGATION</p>
+  <h2>双亲委派<em>模型</em></h2>
+  <p class="lead">"双亲"其实是翻译问题，准确说是<b>父加载器委派</b>（parent delegation），而且父加载器不是继承关系，是<b>组合</b>——每个 ClassLoader 持有一个 <code class="i">parent</code> 字段。</p>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① 三个内置加载器</b></p>
+        <table style="margin:8px 0 0">
+          <tr><th>加载器</th><th>加载什么</th><th>实现</th></tr>
+          <tr><td><code>BootstrapClassLoader</code></td><td><code>$JAVA_HOME/lib</code> 下的核心类（JDK 8 的 <code>rt.jar</code>；JDK 9+ 的 <code>java.base</code> 等模块）</td><td>C++ 实现，Java 里拿不到，<code>getClassLoader()</code> 返回 <b>null</b></td></tr>
+          <tr><td><code>ExtClassLoader</code> → <code>PlatformClassLoader</code></td><td>JDK 8：<code>$JAVA_HOME/lib/ext</code>；JDK 9+ 改名为 <code>PlatformClassLoader</code>，加载平台模块</td><td><code>sun.misc.Launcher$ExtClassLoader</code> → <code>jdk.internal.loader.ClassLoaders$PlatformClassLoader</code></td></tr>
+          <tr><td><code>AppClassLoader</code></td><td><code>classpath</code> 上的业务类、第三方 jar</td><td><code>sun.misc.Launcher$AppClassLoader</code></td></tr>
+        </table>
+        <p class="anno">jdk.internal.loader.ClassLoaders$AppClassLoader 在 JDK 9+ 也换了实现，但 <code class="i">ClassLoader.getSystemClassLoader()</code> 依然返回它。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② 委派链：先向上问，再向下找</b></p>
+        <div class="chain">
+          <div class="node ok">Bootstrap<small>最顶层</small></div><span class="arw">← 委派</span>
+          <div class="node">Platform / Ext</div><span class="arw">← 委派</span>
+          <div class="node">AppClassLoader</div><span class="arw">← 委派</span>
+          <div class="node on">CustomClassLoader<small>发起者</small></div>
+        </div>
+        <p>加载一个类时，<b>不是</b>当前加载器直接去 classpath 找，而是：</p>
+        <ol>
+          <li>先检查"我加载过没有"（<code class="i">findLoadedClass</code>）</li>
+          <li>没加载过就<b>委派给父加载器</b>，父加载器再委派给它的父加载器……一直传到 Bootstrap</li>
+          <li>Bootstrap 找不到，才逐层<b>回退</b>，由下层调用自己的 <code class="i">findClass</code> 去找</li>
+        </ol>
+        <p class="anno">所以真正的加载顺序是"自底向上检查、自顶向下尝试"，最终一定是<b>最顶层能加载的那个</b>来加载。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ loadClass 源码（JDK 8，核心逻辑就这几十行）</b></p>
+        <pre style="margin:0"><span class="k">protected</span> <span class="t">Class</span>&lt;?&gt; <span class="m">loadClass</span>(<span class="t">String</span> name, <span class="k">boolean</span> resolve)
+        <span class="k">throws</span> <span class="t">ClassNotFoundException</span> {
+    <span class="k">synchronized</span> (<span class="m">getClassLoadingLock</span>(name)) {      <span class="c">// 每个类名一把锁</span>
+        <span class="c">// 1. 已经加载过，直接返回</span>
+        <span class="t">Class</span>&lt;?&gt; c = <span class="m">findLoadedClass</span>(name);
+        <span class="k">if</span> (c == <span class="k">null</span>) {
+            <span class="k">long</span> t0 = System.nanoTime();
+            <span class="k">try</span> {
+                <span class="c">// 2. 有父加载器 → 委派给它（注意 false：不解析）</span>
+                <span class="k">if</span> (parent != <span class="k">null</span>) {
+                    c = parent.<span class="m">loadClass</span>(name, <span class="k">false</span>);
+                } <span class="k">else</span> {
+                    <span class="c">// 3. 没有父加载器 → 直接找 Bootstrap</span>
+                    c = <span class="m">findBootstrapClassOrNull</span>(name);
+                }
+            } <span class="k">catch</span> (<span class="t">ClassNotFoundException</span> e) {
+                <span class="c">// 父加载器找不到，吞掉异常，继续往下走</span>
+            }
+            <span class="k">if</span> (c == <span class="k">null</span>) {
+                <span class="c">// 4. 父加载器都没找到，才轮到自己找</span>
+                <span class="k">long</span> t1 = System.nanoTime();
+                c = <span class="m">findClass</span>(name);
+                sun.misc.PerfCounter.<span class="m">getParentDelegationTime</span>().<span class="m">addTime</span>(t1 - t0);
+                sun.misc.PerfCounter.<span class="m">getFindClassTime</span>().<span class="m">addElapsedTimeFrom</span>(t1);
+                sun.misc.PerfCounter.<span class="m">getFindClasses</span>().<span class="m">increment</span>();
+            }
+        }
+        <span class="k">if</span> (resolve) {
+            <span class="m">resolveClass</span>(c);          <span class="c">// 链接阶段，默认不做</span>
+        }
+        <span class="k">return</span> c;
+    }
+}</pre>
+        <p><b>关键理解</b>：双亲委派的逻辑<b>全部在 <code class="i">loadClass</code> 里</b>。所以自定义加载器只要重写 <code class="i">findClass</code>，就自动继承双亲委派；想打破它，必须重写 <code class="i">loadClass</code>。</p>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ 找不到时的回退</b></p>
+        <div class="chain">
+          <div class="node bad">Bootstrap 抛 CNFE</div><span class="arw">→</span>
+          <div class="node">Platform.findClass 失败</div><span class="arw">→</span>
+          <div class="node">App.findClass 失败</div><span class="arw">→</span>
+          <div class="node ok">Custom.findClass 成功</div>
+        </div>
+        <p>父加载器抛出的 <code class="i">ClassNotFoundException</code> 在 <code class="i">try-catch</code> 里被<b>吞掉</b>，然后由当前加载器调用自己的 <code class="i">findClass</code>。所有层都找不到，才把异常抛给调用方。</p>
+        <p class="anno">所以一个类"到底是谁加载的"取决于<b>第一个找到它的加载器</b>，而不是发起加载的那个。</p>
+      </div>
+      <div data-step="5">
+        <p style="margin-top:0"><b>⑤ 三个易错点</b></p>
+        <div class="kv"><b>父加载器≠父类</b><span><code class="i">ClassLoader</code> 之间没有继承关系，是 <code class="i">parent</code> 字段的<b>组合</b>关系。自定义加载器的 parent 默认是 AppClassLoader（<code class="i">getSystemClassLoader()</code>）</span></div>
+        <div class="kv"><b>null 的含义</b><span><code class="i">String.class.getClassLoader() == null</code>，表示由 Bootstrap 加载。<b>不是"没有加载器"</b></span></div>
+        <div class="kv"><b>loadClass 不初始化</b><span><code class="i">loadClass</code> 只到"加载"阶段，不执行 <code class="i">&lt;clinit&gt;</code>；<code class="i">Class.forName(name)</code> 默认 <code class="i">initialize=true</code>，会触发初始化。这是 JDBC 驱动必须写 <code class="i">Class.forName</code> 的原因</span></div>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 5</span></div>
+  </div>
+</section>
+
+<section id="s3">
+  <p class="kicker">03 / WHY</p>
+  <h2>为什么需要<em>双亲委派</em></h2>
+  <p class="lead">这是本节最容易被答反的一题。很多八股说"为了安全"，但<b>设计初衷是避免类重复加载、保证类型一致性</b>，安全只是顺带的好处。</p>
+
+  <div class="card">
+    <h4>① 首要目的：避免类重复加载，保证"同一个类"的唯一性</h4>
+    <p>JVM 判断两个类是否相同，看的是<b>"类的全限定名 + 加载它的 ClassLoader"</b>这个二元组。如果每个加载器都自己加载一遍，同一个 <code class="i">com.demo.User</code> 就会在方法区里出现多份，于是：</p>
+    <ul>
+      <li><b>instanceof 失效</b>：<code class="i">a instanceof User</code> 要求 <code class="i">a</code> 的 Class 与 <code class="i">User</code> 的 Class 是同一个 Class 对象，否则直接返回 false</li>
+      <li><b>强转失败</b>：抛 <code class="i">ClassCastException: com.demo.User cannot be cast to com.demo.User</code>（同一个类名，两个 Class）</li>
+      <li><b>静态状态不同步</b>：两份 Class 各有各的静态变量，单例不再是单例</li>
+    </ul>
+    <p>双亲委派保证：<b>只要有一个加载器加载过，上层就会直接返回，不会重复加载</b>。所以核心类永远只有一份。</p>
+  </div>
+
+  <div class="card">
+    <h4>② 附带效果：保护核心类不被篡改</h4>
+    <p>即使你在自己的 classpath 里写一个 <code class="i">java.lang.String</code>，也加载不进去，有两道防线：</p>
+    <div class="kv"><b>第一道</b><span>双亲委派：<code class="i">java.lang.String</code> 会被一路委派到 Bootstrap，Bootstrap 在 <code class="i">rt.jar</code> 里找到了真正的 String，直接返回，<b>你写的那个版本永远轮不到</b></span></div>
+    <div class="kv"><b>第二道</b><span><code class="i">ClassLoader.preDefineClass</code> 里对 <code class="i">java.</code> 开头的包名做了硬检查，抛 <code class="i">SecurityException: Prohibited package name: java.lang</code></span></div>
+    <pre style="margin:10px 0 0"><span class="c">// JDK 8 ClassLoader.preDefineClass 片段</span>
+<span class="k">if</span> ((name != <span class="k">null</span>) &amp;&amp; name.<span class="m">startsWith</span>(<span class="s">"java."</span>)) {
+    <span class="k">throw new</span> <span class="t">SecurityException</span>(<span class="s">"Prohibited package name: "</span> +
+                                     name.<span class="m">substring</span>(<span class="n">0</span>, name.<span class="m">lastIndexOf</span>(<span class="s">'.'</span>)));
+}</pre>
+  </div>
+
+  <div class="card warn">
+    <h4>答题模板（建议直接背）</h4>
+    <p>"双亲委派的<b>首要目的是避免类重复加载</b>：它保证同一个类在 JVM 中由同一个加载器加载、只有一份 Class 对象，这样 instanceof 和类型转换才有意义。<b>安全是它的附带效果</b>——因为核心类总是被 Bootstrap 先加载，自己伪造的 <code class="i">java.lang.*</code> 永远不会生效。把安全说成首要目的是不准确的。"</p>
+  </div>
+</section>
+
+<section id="s4">
+  <p class="kicker">04 / BREAKING</p>
+  <h2>打破双亲委派的<em>三种方式</em></h2>
+  <p class="lead">打破不是"错误用法"，而是有明确动机的架构手段。重点讲清<b>动机</b>和<b>代价</b>，面试官想听的是这个。</p>
+
+  <h3>① 重写 loadClass：让"自己"优先</h3>
+  <div class="kv"><b>动机</b><span>需要<b>类隔离</b>或<b>多版本共存</b>。典型场景：Tomcat 里两个 webapp 分别依赖 Spring 4 和 Spring 6，必须各自加载各自的 jar，不能共用父加载器里的那一份</span></div>
+  <div class="kv"><b>做法</b><span>重写 <code class="i">loadClass</code>，把"先委派父加载器"改成"先自己 <code class="i">findClass</code>"，但对 <code class="i">java.*</code> 等核心包仍然委派给 Bootstrap</span></div>
+  <div class="kv"><b>代价</b><span>类加载顺序复杂、排查困难；同一个类可能出现多份，跨加载器传递对象时必须走接口或反射，直接强转会 <code class="i">ClassCastException</code>；元空间占用上升</span></div>
+  <pre><span class="k">@Override</span>
+<span class="k">protected</span> <span class="t">Class</span>&lt;?&gt; <span class="m">loadClass</span>(<span class="t">String</span> name, <span class="k">boolean</span> resolve) <span class="k">throws</span> <span class="t">ClassNotFoundException</span> {
+    <span class="k">synchronized</span> (<span class="m">getClassLoadingLock</span>(name)) {
+        <span class="t">Class</span>&lt;?&gt; c = <span class="m">findLoadedClass</span>(name);
+        <span class="k">if</span> (c == <span class="k">null</span>) {
+            <span class="k">if</span> (name.<span class="m">startsWith</span>(<span class="s">"java."</span>)) {
+                c = <span class="k">super</span>.<span class="m">loadClass</span>(name, <span class="k">false</span>);   <span class="c">// 核心类仍交给父加载器</span>
+            } <span class="k">else</span> {
+                c = <span class="m">findClass</span>(name);              <span class="c">// ★ 自己先加载，打破委派</span>
+            }
+        }
+        <span class="k">if</span> (resolve) <span class="m">resolveClass</span>(c);
+        <span class="k">return</span> c;
+    }
+}</pre>
+
+  <h3>② 线程上下文类加载器（TCCL）：反向委派</h3>
+  <div class="kv"><b>动机</b><span><b>JDBC 的经典困局</b>：<code class="i">java.sql.DriverManager</code> 在 <code class="i">rt.jar</code> 里，由 Bootstrap 加载；而 MySQL 驱动 <code class="i">com.mysql.cj.jdbc.Driver</code> 在业务 classpath 上，只有 AppClassLoader 能看到。<b>Bootstrap 加载器看不到 classpath，没法用双亲委派拿到驱动</b></span></div>
+  <div class="kv"><b>做法</b><span>启动时把 AppClassLoader 塞进线程的 <code class="i">contextClassLoader</code>，由 Bootstrap 加载的代码反向调用 <code class="i">Thread.currentThread().getContextClassLoader()</code> 去加载业务类。这就是"父加载器请求子加载器"的反向委派</span></div>
+  <pre><span class="c">// ServiceLoader 内部就是这么干的（JDBC 4.0 之后靠 SPI 自动发现驱动）</span>
+<span class="t">ServiceLoader</span>&lt;<span class="t">Driver</span>&gt; loader = <span class="t">ServiceLoader</span>.<span class="m">load</span>(<span class="t">Driver</span>.<span class="k">class</span>);
+<span class="c">// 等价于：</span>
+<span class="c">// ClassLoader cl = Thread.currentThread().getContextClassLoader();</span>
+
+<span class="c">// 线程池里使用时要小心：TCCL 继承自创建线程，可能不是你以为的那个</span>
+<span class="t">ClassLoader</span> old = <span class="t">Thread</span>.currentThread().<span class="m">getContextClassLoader</span>();
+<span class="k">try</span> {
+    <span class="t">Thread</span>.currentThread().<span class="m">setContextClassLoader</span>(myLoader);
+    <span class="m">doWork</span>();
+} <span class="k">finally</span> {
+    <span class="t">Thread</span>.currentThread().<span class="m">setContextClassLoader</span>(old);   <span class="c">// 必须还原，线程会被复用</span>
+}</pre>
+  <div class="kv"><b>代价</b><span>打破"一个类由固定加载器加载"的清晰模型；线程池复用线程时若忘记还原 TCCL，会把错误的类加载器泄漏给下一个任务，进而造成 ClassLoader 泄漏和加载到错误版本的类</span></div>
+
+  <h3>③ OSGi 的网状模块化加载</h3>
+  <div class="kv"><b>动机</b><span>让每个 bundle（模块）有独立的类空间，支持<b>热插拔</b>和<b>同一库多版本并存</b>。Eclipse 插件体系就是典型</span></div>
+  <div class="kv"><b>做法</b><span>没有树状的 parent 链，而是每个 bundle 一个 ClassLoader，通过 <code class="i">Import-Package</code> / <code class="i">Export-Package</code> 声明依赖，加载时先查自己，再按导入关系找导出方，形成<b>网状</b>结构</span></div>
+  <div class="kv"><b>代价</b><span>类加载图极其复杂、启动慢、开发门槛高；包级可见性约束严格，很容易出现 <code class="i">NoClassDefFoundError</code> 或版本冲突排查困难</span></div>
+
+  <div class="card soft">
+    <h4>补充：Spring Boot 的 LaunchedURLClassLoader 算不算打破？</h4>
+    <p>它主要<b>不是</b>为了打破委派，而是为了支持 fat jar：自定义 <code class="i">URL</code> 协议处理器，让加载器能从 <code class="i">jar:file:app.jar!/BOOT-INF/classes!/</code> 这种嵌套路径读字节码。parent 仍然是 AppClassLoader，委派逻辑基本沿用。Tomcat 的 <code class="i">WebappClassLoader</code> 才是真正"自己优先"的打破者。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <p class="kicker">05 / CUSTOM LOADER</p>
+  <h2>手写一个<em>ClassLoader</em></h2>
+  <p class="lead">继承 <code class="i">ClassLoader</code>、重写 <code class="i">findClass</code>、读字节数组、调 <code class="i">defineClass</code>——四步。代码不长，但每一行都有坑。</p>
+
+  <pre><span class="k">public class</span> <span class="t">FileClassLoader</span> <span class="k">extends</span> <span class="t">ClassLoader</span> {
+    <span class="k">private final</span> <span class="t">Path</span> root;
+
+    <span class="c">// parent 传 null：表示父加载器是 Bootstrap，只加载核心类</span>
+    <span class="k">public</span> <span class="m">FileClassLoader</span>(<span class="t">Path</span> root) {
+        <span class="k">super</span>(<span class="k">null</span>);
+        <span class="k">this</span>.root = root;
+    }
+
+    <span class="k">@Override</span>
+    <span class="k">protected</span> <span class="t">Class</span>&lt;?&gt; <span class="m">findClass</span>(<span class="t">String</span> name) <span class="k">throws</span> <span class="t">ClassNotFoundException</span> {
+        <span class="k">try</span> {
+            <span class="c">// com.demo.Hello → com/demo/Hello.class</span>
+            <span class="t">Path</span> file = root.<span class="m">resolve</span>(name.<span class="m">replace</span>(<span class="s">'.'</span>, <span class="s">'/'</span>) + <span class="s">".class"</span>);
+            <span class="k">byte</span>[] bytes = <span class="t">Files</span>.<span class="m">readAllBytes</span>(file);
+            <span class="c">// name 必须与字节码里的类名完全一致，否则 NoClassDefFoundError(wrong name)</span>
+            <span class="k">return</span> <span class="m">defineClass</span>(name, bytes, <span class="n">0</span>, bytes.length);
+        } <span class="k">catch</span> (<span class="t">IOException</span> e) {
+            <span class="k">throw new</span> <span class="t">ClassNotFoundException</span>(name, e);
+        }
+    }
+}
+
+<span class="c">// 使用：反射调用，因为编译期根本没有这个类</span>
+<span class="t">FileClassLoader</span> loader = <span class="k">new</span> <span class="t">FileClassLoader</span>(<span class="t">Paths</span>.<span class="m">get</span>(<span class="s">"/tmp/classes"</span>));
+<span class="t">Class</span>&lt;?&gt; clazz = loader.<span class="m">loadClass</span>(<span class="s">"com.demo.Hello"</span>);
+<span class="t">Object</span> obj = clazz.<span class="m">getDeclaredConstructor</span>().<span class="m">newInstance</span>();
+<span class="t">Method</span> method = clazz.<span class="m">getMethod</span>(<span class="s">"say"</span>, <span class="t">String</span>.<span class="k">class</span>);
+method.<span class="m">invoke</span>(obj, <span class="s">"world"</span>);</pre>
+
+  <div class="card warn">
+    <h4>最容易踩的坑：两个加载器 → 两个 Class 对象</h4>
+    <pre style="margin:8px 0 0"><span class="t">FileClassLoader</span> l1 = <span class="k">new</span> <span class="t">FileClassLoader</span>(root);
+<span class="t">FileClassLoader</span> l2 = <span class="k">new</span> <span class="t">FileClassLoader</span>(root);   <span class="c">// 同一份字节码，不同加载器</span>
+
+<span class="t">Class</span>&lt;?&gt; c1 = l1.<span class="m">loadClass</span>(<span class="s">"com.demo.Hello"</span>);
+<span class="t">Class</span>&lt;?&gt; c2 = l2.<span class="m">loadClass</span>(<span class="s">"com.demo.Hello"</span>);
+System.out.println(c1 == c2);          <span class="c">// false，两个完全不同的 Class 对象</span>
+
+<span class="t">Object</span> o = c2.<span class="m">getDeclaredConstructor</span>().<span class="m">newInstance</span>();
+<span class="t">Hello</span> h = (<span class="t">Hello</span>) o;                 <span class="c">// ★ ClassCastException</span>
+<span class="c">// com.demo.Hello cannot be cast to com.demo.Hello</span></pre>
+    <p style="margin-top:8px">报错信息里类名一模一样，却强转失败——因为 <b>JVM 判断类相同 = 全限定名 + 加载它的 ClassLoader</b>。想让两个加载器加载的对象互相通信，只能：① 走双方共同父加载器加载的<b>接口</b>；② 全程反射调用；③ 序列化传值。Tomcat、OSGi 内部通信都靠接口。</p>
+  </div>
+
+  <div class="card">
+    <h4>defineClass 的三个细节</h4>
+    <div class="kv"><b>name 必须匹配</b><span><code class="i">defineClass(name, bytes, 0, len)</code> 的 name 必须与 class 文件中的 this_class 一致，否则 <code class="i">NoClassDefFoundError: wrong name</code></span></div>
+    <div class="kv"><b>不要重复定义</b><span>同一个加载器对同一个类名只能 defineClass 一次，第二次抛 <code class="i">LinkageError: duplicate class definition</code></span></div>
+    <div class="kv"><b>defineClass 不初始化</b><span>只完成"加载 + 创建 Class 对象"，静态块要等初始化。<b>想触发静态块，用 <code class="i">Class.forName(name, true, loader)</code></b></span></div>
+  </div>
+</section>
+
+<section id="s6">
+  <p class="kicker">06 / HOT DEPLOY</p>
+  <h2>热部署的<em>原理</em></h2>
+  <p class="lead">"改代码不重启"听起来很神奇，原理其实很朴素：<b>类不能替换，但可以换一个 ClassLoader 重新加载一遍</b>。</p>
+
+  <div class="kv"><b>Tomcat 的做法</b><span>每个 webapp 一个独立的 <code class="i">WebappClassLoader</code>（JDK 8 上是 <code class="i">ParallelWebappClassLoader</code>），负责加载 <code class="i">WEB-INF/classes</code> 和 <code class="i">WEB-INF/lib</code> 下的类</span></div>
+  <div class="kv"><b>重新部署</b><span>停止 Context → <b>丢弃旧的 ClassLoader</b> → 新建一个 ClassLoader 从头加载。旧类不再被任何加载器引用，满足卸载条件后由 GC 回收</span></div>
+  <div class="kv"><b>为什么可行</b><span>类的唯一标识包含 ClassLoader，换了加载器就等于换了一套"命名空间"，旧类自然作废，新类跟旧的毫无关系</span></div>
+  <div class="kv"><b>Tomcat 的委派顺序</b><span>Bootstrap → System(App) → <b>Webapp（先自己）</b> → Common。默认 <code class="i">delegate=false</code>，即 webapp 优先自己加载；改成 <code class="i">delegate=true</code> 可恢复标准双亲委派</span></div>
+
+  <div class="card">
+    <h4>类卸载的三个条件（缺一不可）</h4>
+    <ol>
+      <li>该类的<b>所有实例</b>都已被回收</li>
+      <li>该类的 <code class="i">Class</code> 对象没有被任何地方引用</li>
+      <li>加载该类的 <b>ClassLoader</b> 已被回收</li>
+    </ol>
+    <p class="anno">三个条件里最容易破坏的是第 3 条：只要有一个业务对象被系统级引用持有，ClassLoader 就回收不掉，整个 webapp 的类都卸载不了。</p>
+  </div>
+
+  <div class="card warn">
+    <h4>类加载器泄漏：热部署多次后 Metaspace OOM</h4>
+    <p>典型泄漏源：<b>ThreadLocal 持有业务对象</b>（线程池的线程是 Tomcat 的，生命周期长于 webapp）、<b>JDBC 驱动注册在 DriverManager</b>（Bootstrap 持有引用）、<b>日志框架的 MDC</b>、<b>自己 new 的定时器线程</b>、<b>ShutdownHook</b>。它们都让旧 ClassLoader 一直被引用，于是每次热部署都残留一整套类元数据，十几次之后 <code class="i">OutOfMemoryError: Metaspace</code>。</p>
+    <div class="kv"><b>排查</b><span><code class="i">jmap -histo:live &lt;pid&gt; | grep WebappClassLoader</code> 看实例数是否随部署次数增长；<code class="i">-Xlog:class+unload=info</code>（JDK 9+）或 <code class="i">-XX:+TraceClassUnloading</code>（JDK 8）看类有没有真的卸载</span></div>
+    <div class="kv"><b>规避</b><span>业务代码里 ThreadLocal 必须 remove；注册到全局容器的东西要实现 <code class="i">ServletContextListener.contextDestroyed</code> 主动清理；驱动用 <code class="i">DriverManager.deregisterDriver</code></span></div>
+  </div>
+
+  <div class="card tip">
+    <h4>一句话总结</h4>
+    <p>热部署 = <b>ClassLoader 级别的"重新来过"</b>。它不修改已加载的类，而是丢弃整个加载器、重建命名空间。所以它天然做不到"保留运行时状态"，也天然会带来类加载器泄漏的风险——这两点是理解热部署的关键。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <p class="kicker">07 / SELF CHECK</p>
+  <h2>今天的<em>自测</em></h2>
+  <details><summary>类加载分为哪几个阶段？各自做什么？</summary><p>加载（读取字节流、生成 Class 对象）、验证（格式/元数据/字节码/符号引用）、准备（static 变量分配内存并赋零值）、解析（符号引用转直接引用）、初始化（执行 &lt;clinit&gt;）。</p></details>
+  <details><summary>准备阶段和初始化阶段对 static 变量的处理有什么不同？</summary><p>准备阶段赋零值（int=0、boolean=false、引用=null）；初始化阶段才按源码顺序赋真实值。例外是 static final 编译期常量，在准备阶段就通过 ConstantValue 属性赋了真值。</p></details>
+  <details><summary>static 变量和静态代码块的执行顺序是什么？</summary><p>按源码中出现的先后顺序依次执行，统一收集进 &lt;clinit&gt; 方法。谁在源码后面谁覆盖前面。</p></details>
+  <details><summary>哪些操作会触发类初始化？</summary><p>new、访问非 final 静态字段、调用静态方法、反射（Class.forName 默认初始化）、初始化子类时先初始化父类、启动主类。另外 MethodHandle 解析到静态成员也会触发。</p></details>
+  <details><summary>定义数组会初始化元素类型吗？</summary><p>不会。new Father[10] 只创建数组类 [LFather，不会初始化 Father。通过子类引用父类静态字段也不会初始化子类。</p></details>
+  <details><summary>双亲委派的加载流程是怎样的？</summary><p>先 findLoadedClass 检查是否已加载；没有则委派 parent.loadClass 逐层向上直到 Bootstrap；都找不到再逐层回退，调用各自的 findClass。最终由最顶层能找到的加载器加载。</p></details>
+  <details><summary>双亲委派的首要目的是什么？</summary><p>避免类重复加载，保证同一个类在 JVM 中只有一份 Class 对象，使 instanceof 和类型转换有意义。防止核心类被篡改是附带效果，不是首要目的。</p></details>
+  <details><summary>Class.forName 和 ClassLoader.loadClass 的区别？</summary><p>Class.forName 默认 initialize=true，会触发初始化（执行静态块）；loadClass 只完成加载，不初始化、也不链接（resolve 默认 false）。JDBC 驱动要用 Class.forName 就是为了触发静态块里的驱动注册。</p></details>
+  <details><summary>怎么打破双亲委派？三种方式分别是什么？</summary><p>① 重写 loadClass，让当前加载器优先（Tomcat WebappClassLoader）；② 线程上下文类加载器 TCCL，由父加载器反向请求子加载器加载（JDBC SPI）；③ OSGi 的网状模块化加载，按 Import/Export-Package 建立依赖图。</p></details>
+  <details><summary>自定义 ClassLoader 一般重写哪个方法？为什么？</summary><p>重写 findClass。因为双亲委派的逻辑在 loadClass 里，findClass 只在父加载器找不到时才被调用；重写 findClass 既保留委派模型，又能自定义字节码来源。要打破委派则必须重写 loadClass。</p></details>
+  <details><summary>同一个类被两个 ClassLoader 加载会怎样？</summary><p>产生两个不同的 Class 对象，JVM 认为它们是不同的类。互相强转会抛 ClassCastException（报错信息里类名相同），instanceof 返回 false，静态变量也不共享。</p></details>
+  <details><summary>热部署的原理是什么？为什么多次部署后会 Metaspace OOM？</summary><p>丢弃旧 ClassLoader、新建加载器重新加载，旧类在满足卸载条件后被 GC。若 ThreadLocal、JDBC Driver、定时器线程等仍持有旧加载器的引用，加载器无法回收，旧类元数据持续累积，最终 Metaspace OOM。</p></details>
+
+  <div class="card tip" style="margin-top:26px">
+    <h4>D3 完成标准</h4>
+    <ul>
+      <li>能默写五个阶段，并说清准备/初始化对 static 变量的不同处理</li>
+      <li>能写出 &lt;clinit&gt; 的执行顺序题（含静态块前向赋值）并解释结果</li>
+      <li>能画出双亲委派链路，并复述 loadClass 的四步逻辑</li>
+      <li>能说清双亲委派的首要目的是避免重复加载，而不是安全</li>
+      <li>能讲出打破委派的三种方式，各自说出动机和代价</li>
+      <li>能独立写出 FileClassLoader 并解释"两个 ClassLoader 两个 Class 对象"</li>
+    </ul>
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">全中 → W08 收尾，进入下一周。</p>
+  </div>
+</section>
+
+<footer>W08 · D3 · 类加载机制　|　本页离线可用，直接双击打开</footer>
+</main>
+
+<script>
+const bar=document.getElementById('bar');
+addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(scrollY/Math.max(1,h)*100)+'%';},{passive:true});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.06});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-stepper]').forEach(root=>{
+  const stage=root.querySelector('.stage');
+  const items=[...stage.querySelectorAll('[data-step]')];
+  if(!items.length)return;
+  const max=Math.max(...items.map(i=>+i.dataset.step));
+  const idxEl=root.querySelector('.idx');
+  const bP=root.querySelector('[data-act="prev"]'),bN=root.querySelector('[data-act="next"]'),
+        bL=root.querySelector('[data-act="play"]'),bR=root.querySelector('[data-act="reset"]');
+  let cur=0,timer=null;
+  function render(){items.forEach(el=>el.classList.toggle('on',+el.dataset.step<=cur));
+    idxEl.textContent=cur+' / '+max;bP.disabled=cur===0;bN.disabled=cur===max;if(cur===max)stop();}
+  function go(n){cur=Math.max(0,Math.min(max,n));render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}bL.textContent='▶ 播放';}
+  function play(){if(timer){stop();return;}if(cur>=max)cur=0;bL.textContent='❚❚ 暂停';
+    timer=setInterval(()=>{if(cur>=max){stop();return;}go(cur+1);},1600);go(cur+1);}
+  bP.onclick=()=>{stop();go(cur-1);};bN.onclick=()=>{stop();go(cur+1);};
+  bL.onclick=play;bR.onclick=()=>{stop();go(0);};render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W08 · D4 · 线上问题排查</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1728;--panel2:#101c31;--line:rgba(151,171,209,.15);--line2:rgba(151,171,209,.28);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#fb7185;--c2:#fecdd3;--green:#3ddc97;--cyan:#22d3ee;--violet:#a78bfa;--rose:#fb7185;--amber:#f59e0b;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(251,113,133,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.07),transparent 62%);background-attachment:fixed}
+a{color:inherit}::selection{background:var(--c);color:#1a0308}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--c),var(--violet));box-shadow:0 0 14px rgba(251,113,133,.7)}
+nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:10px clamp(14px,3vw,40px);backdrop-filter:blur(18px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--c);font-weight:700;white-space:nowrap;margin-right:10px}
+nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(14px,3vw,40px) 90px}
+section{padding:52px 0 8px;opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+section.in{opacity:1;transform:none}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 8px}
+h2{font-size:clamp(23px,2.4vw,31px);margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h2 em{font-style:normal;color:var(--c)}
+.lead{color:var(--muted);margin:0 0 22px;max-width:780px;font-size:14.5px}
+h3{font-size:17px;margin:30px 0 10px;color:var(--text)}
+h3::before{content:"";display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:-1px}
+p{margin:10px 0;color:var(--text2)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}li{margin:5px 0}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(251,113,133,.13);color:var(--c2);padding:1px 6px;border-radius:5px;border:1px solid rgba(251,113,133,.2)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.card.soft{background:rgba(255,255,255,.022)}
+.card.warn{border-color:rgba(251,113,133,.3);background:linear-gradient(160deg,rgba(251,113,133,.09),transparent)}
+.card.tip{border-color:rgba(61,220,151,.28);background:linear-gradient(160deg,rgba(61,220,151,.08),transparent)}
+.card h4{margin:0 0 8px;font-size:14.5px;color:var(--text)}
+pre{background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0;color:#c9d6ee}
+.k{color:#ff9ec7}.t{color:#7dd3fc}.s{color:#a5e887}.c{color:#5d6a83;font-style:italic}.n{color:#ffb454}.m{color:#c4b5fd}
+.anno{display:inline-block;color:var(--faint);font-size:11.5px}
+header.hero{padding:60px 0 20px}
+.hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--c),var(--c2) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--muted)}
+.pill b{color:var(--c);font-weight:700}
+.stepper{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.stage{padding:24px 20px;min-height:140px;position:relative}
+.ctrl{display:flex;gap:8px;align-items:center;padding:10px 15px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl .idx{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+[data-step]{display:none}
+[data-step].on{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.node{border:1px solid var(--line2);border-radius:9px;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:11.5px;transition:.35s;text-align:center;line-height:1.5}
+.node b{display:block;color:var(--c);font-size:11px}
+.node small{color:var(--faint);font-size:10px}
+.node.on{border-color:var(--c);box-shadow:0 0 20px rgba(251,113,133,.22)}
+.node.ok{border-color:var(--green);background:rgba(61,220,151,.1)}
+.node.bad{border-color:var(--rose);background:rgba(251,113,133,.12)}
+.arw{color:var(--faint);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:rgba(255,255,255,.04);color:var(--text);font-weight:600;font-size:12.5px}
+td{color:var(--text2)}
+td code{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.ok{color:var(--green)}.no{color:var(--rose)}.mid{color:var(--amber)}
+details{border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin:9px 0;background:rgba(255,255,255,.022)}
+details[open]{border-color:rgba(251,113,133,.38);background:rgba(251,113,133,.06)}
+summary{cursor:pointer;font-size:14px;color:var(--text2);list-style:none;display:flex;gap:10px;align-items:flex-start}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--c);color:var(--c);font-size:11px;display:grid;place-items:center;font-family:var(--mono);margin-top:3px}
+details p{padding-left:29px;margin:8px 0 2px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}
+.kv b{color:var(--c2);font-family:var(--mono);font-size:12.5px;flex:0 0 auto;min-width:90px}
+.kv span{font-size:13.5px;color:var(--text2)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:56px 0 20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <span class="brand">W08 · D4</span>
+  <a href="#s1">CPU 100%</a><a href="#s2">内存 / OOM</a><a href="#s3">死锁</a>
+  <a href="#s4">GC 频繁</a><a href="#s5">工具与 Arthas</a><a href="#s6">排查报告</a><a href="#s7">自测</a>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="kicker">JAVA 后端 · WEEK 08 · DAY 04</p>
+  <h1>线上问题<em>排查</em></h1>
+  <p class="lead">前三天讲的是 JVM 怎么运转，今天讲它<b>跑坏的时候你怎么看见它</b>。CPU 打满、内存涨爆、线程卡死、GC 发疯——这四类线上事故覆盖了后端面试里 90% 的排障题，而且答案有一套固定的动作顺序，背下来就能答。</p>
+  <div class="meta">
+    <span class="pill">W08 · D4</span><span class="pill">预计 <b>3 h</b></span><span class="pill">产出：<b>排查报告模板</b></span>
+  </div>
+</header>
+
+<section id="s1">
+  <p class="kicker">01 / CPU</p>
+  <h2>CPU 100% 的<em>五步定位法</em></h2>
+  <p class="lead">先说结论：CPU 高本身不是问题，<b>哪个线程在烧 CPU、它卡在哪一行</b>才是问题。下面五步是 Linux + JDK 环境下的标准动作，面试要求能背出命令顺序和参数含义。</p>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① 找到进程，再找到进程里最忙的线程</b></p>
+        <pre style="margin:8px 0 0"><span class="c"># 先按进程排：注意 %CPU 是"占满几个核"的百分比，4 核打满就是 400%</span>
+$ top
+  PID USER      PR  NI    VIRT    RES  %CPU  %MEM     TIME+ COMMAND
+<span class="n">12345</span> app       20   0  8.1g   2.3g <span class="n">398.7</span>  29.4  812:31.20 java
+
+<span class="c"># 再看这个进程内部哪个线程在烧 CPU（-H = 显示线程，-p = 指定进程）</span>
+$ top -Hp <span class="n">12345</span>
+  PID USER      PR  NI    VIRT    RES  %CPU  %MEM     TIME+ COMMAND
+<span class="n">12648</span> app       20   0  8.1g   2.3g  <span class="n">99.3</span>  29.4  201:12.44 java
+<span class="n">12651</span> app       20   0  8.1g   2.3g  <span class="n">98.7</span>  29.4  198:03.11 java</pre>
+        <p class="anno">记下第一列的 PID——在 top -H 里它显示的是 <b>线程 ID（TID）</b>，这是后面 jstack 里 nid 的十进制来源。等价命令：<code class="i">ps -mp 12345 -o THREAD,tid,time | sort -k2 -nr | head</code>。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② 把十进制 TID 转成十六进制</b></p>
+        <pre style="margin:8px 0 0">$ printf <span class="s">"%x\n"</span> <span class="n">12648</span>
+<span class="n">3168</span>
+
+<span class="c"># 顺手记一下，两种常见写法等价</span>
+$ printf <span class="s">"0x%x\n"</span> <span class="n">12648</span>   <span class="c"># 0x3168</span></pre>
+        <p class="anno">为什么要转？因为 <code class="i">jstack</code> 输出的线程标识是 <code class="i">nid=0x3168</code>，<b>十六进制、小写、不带 0x 前缀去搜</b>。这一步是新手最容易断掉的地方。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ 导出线程快照（dump）</b></p>
+        <pre style="margin:8px 0 0"><span class="c"># 必须用启动 java 进程的同一个用户执行，否则 attach 失败</span>
+$ jstack <span class="n">12345</span> &gt; dump.log
+
+<span class="c"># 怀疑线程卡死 / jstack 无响应时，加 -F 强制（会 STW，线上慎用）</span>
+$ jstack -F <span class="n">12345</span> &gt; dump.log
+
+<span class="c"># 更好：隔 5 秒连打 3 次，用来看线程是不是一直停在同一个栈上</span>
+$ <span class="k">for</span> i <span class="k">in</span> 1 2 3; <span class="k">do</span> jstack <span class="n">12345</span> &gt; dump_$i.log; sleep 5; <span class="k">done</span></pre>
+        <p class="anno">一次 dump 只能看到瞬间；连打三次，若某线程三次都在同一行 → 大概率是死循环或长时间阻塞，而不是"正好路过"。</p>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ 在 dump 里搜 nid</b></p>
+        <pre style="margin:8px 0 0">$ grep -A <span class="n">30</span> <span class="s">"nid=0x3168"</span> dump.log
+
+<span class="c"># 统计各状态线程数，先看大盘</span>
+$ grep <span class="s">"java.lang.Thread.State"</span> dump.log | sort | uniq -c | sort -nr</pre>
+        <p class="anno"><code class="i">-A 30</code> 是往下多打 30 行，因为线程头信息 + 完整栈帧通常不超过 30 行。搜不到？八成是 hex 写错（比如把 <code class="i">3168</code> 写成 <code class="i">3168</code> 大写或者带了 0x 之外的前缀）。</p>
+      </div>
+      <div data-step="5">
+        <p style="margin-top:0"><b>⑤ 读堆栈，落到具体代码行</b></p>
+        <p>下面是"正则回溯把 CPU 打满"的真实片段。注意线程状态是 <b>RUNNABLE</b>，栈顶全在 <code class="i">java.util.regex</code> 里，一直往下才是业务代码：</p>
+        <pre style="margin:8px 0 0"><span class="s">"pool-1-thread-3"</span> #23 prio=5 os_prio=0 tid=0x00007f8a4c1b2000 <span class="n">nid=0x3168</span> runnable [0x00007f8a3a7e9000]
+   java.lang.Thread.State: <span class="t">RUNNABLE</span>
+        at java.util.regex.Pattern$Loop.match(Pattern.java:4785)
+        at java.util.regex.Pattern$GroupTail.match(Pattern.java:4717)
+        at java.util.regex.Pattern$Curly.match0(Pattern.java:4270)
+        at java.util.regex.Pattern$Curly.match(Pattern.java:4236)
+        at java.util.regex.Pattern$Start.match(Pattern.java:3461)
+        at java.util.regex.Matcher.search(Matcher.java:1248)
+        at java.util.regex.Matcher.find(Matcher.java:654)
+        at com.demo.order.OrderNoValidator.validate(OrderNoValidator.java:<span class="n">42</span>)
+        at com.demo.order.OrderService.create(OrderService.java:<span class="n">88</span>)
+        ...
+   Locked ownable synchronizers: - None</pre>
+        <p class="anno">读法：<b>从下往上找第一个"自己的包名"</b>，就是肇事代码行。往上那一串 JDK 内部帧是在告诉你"它为什么会烧 CPU"。</p>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 5</span></div>
+  </div>
+
+  <h3>五步之后，四种常见结局</h3>
+  <table>
+    <tr><th>栈顶特征</th><th>根因</th><th>处理方向</th></tr>
+    <tr><td>业务方法 + <code>while/for</code> 帧</td><td>死循环（退出条件写错、<code>hashCode</code> 变导致 HashMap 成环的老问题）</td><td>改退出条件；加超时与计数上限</td></tr>
+    <tr><td><code>Pattern$Loop.match</code> / <code>Matcher.find</code></td><td>正则灾难性回溯（嵌套量词 <code>(a+)+</code>）</td><td>改写正则、限制输入长度、加超时</td></tr>
+    <tr><td><code>VM Thread</code> / <code>GC task thread</code> 占比高</td><td>不是业务代码在烧，是 <b>GC 在烧</b></td><td>转去排查内存（第 2 节）</td></tr>
+    <tr><td><code>Object.wait</code> / <code>park</code> 大量出现</td><td>不是 CPU 问题，是<b>锁竞争</b></td><td>看 BLOCKED 线程数，查锁粒度</td></tr>
+  </table>
+
+  <div class="card warn">
+    <h4>三个必踩的坑</h4>
+    <div class="kv"><b>TID ≠ PID</b><span><code class="i">top -Hp</code> 输出的 PID 列其实是线程 ID；拿它当进程号去 <code class="i">jstack</code> 会报 "well-known file is not secure"</span></div>
+    <div class="kv"><b>容器里的 PID</b><span>Docker/K8s 中 <code class="i">top</code> 看到的是宿主机视角，要 <code class="i">docker exec</code> 进容器再执行，或用 <code class="i">jcmd</code> 直连</span></div>
+    <div class="kv"><b>一次不够</b><span>单次 dump 的栈可能正好在"路过"，连打 3 次比对才有说服力</span></div>
+  </div>
+</section>
+
+<section id="s2">
+  <p class="kicker">02 / MEMORY</p>
+  <h2>内存泄漏与 <em>OOM</em></h2>
+  <p class="lead">先纠正一个高频混淆：<b>内存泄漏是"该回收的没回收"，内存溢出是"确实不够用了"</b>。泄漏一定会导致溢出（迟早），但溢出不一定有泄漏——可能只是堆设小了，或者一次查询捞了 200 万行。</p>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>内存泄漏（Leak）</h4>
+      <p>对象已经没人用了，但仍被 <b>GC Roots 可达</b>的引用链拴着，GC 回收不掉。特征是：<b>Full GC 之后老年代占用依然不降</b>，一路锯齿向上。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>内存溢出（OOM）</h4>
+      <p>申请不到内存时 JVM 抛 <code class="i">OutOfMemoryError</code>。除了泄漏，还可能是堆太小、单次加载数据过大、元空间/直接内存耗尽。<b>OOM 是结果，不是根因。</b></p>
+    </div>
+  </div>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① jstat 看趋势：先判断"是不是 GC 治不了"</b></p>
+        <pre style="margin:8px 0 0">$ jstat -gc <span class="n">12345</span> <span class="n">1000</span> <span class="n">10</span>
+ S0C    S1C    S0U    S1U      EC       EU        OC         OU       MC     MU    YGC   YGCT  FGC   FGCT    GCT
+10752  10752    0.0  1024.0  65536   61000.3  174784.0  <span class="n">132900.2</span>  48640 47210  1823  22.145   <span class="n">12</span>  8.203  30.348
+10752  10752    0.0  1024.0  65536   12000.7  174784.0  <span class="n">155300.8</span>  48640 47210  1824  22.151   <span class="n">14</span>  9.602  31.753
+10752  10752    0.0  1024.0  65536   58000.1  174784.0  <span class="n">170100.4</span>  48640 47210  1825  22.158   <span class="n">16</span> 11.004  33.162</pre>
+        <p class="anno">读法三看：<b>OU 是否持续逼近 OC</b>（本例 132G→170G 一路上涨）；<b>FGC 是否在几秒内连续发生</b>（12→14→16）；<b>FGC 后 OU 是否回落</b>（本例不回落 → 泄漏特征）。<code class="i">-gcutil</code> 版本用百分比，更适合肉眼扫。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② jmap 直方图：谁在占内存</b></p>
+        <pre style="margin:8px 0 0">$ jmap -histo:live <span class="n">12345</span> | head -<span class="n">20</span>
+ num     #instances         #bytes  class name
+   1:        <span class="n">1204331</span>      <span class="n">96346480</span>  [B                     <span class="c">// byte[]</span>
+   2:         <span class="n">803221</span>      <span class="n">38554608</span>  com.demo.order.OrderDTO
+   3:         <span class="n">410022</span>      <span class="n">13120704</span>  java.lang.String
+   4:         <span class="n">120000</span>       <span class="n">9600000</span>  java.util.HashMap$Node</pre>
+        <p class="anno"><b>注意 <code class="i">:live</code> 会先触发一次 Full GC</b>（为了准确），线上直接跑会造成秒级 STW——生产上更稳的做法是 <code class="i">jcmd &lt;pid&gt; GC.class_histogram</code> 或者直接用 Arthas 的 <code class="i">heapdump</code>。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ 导出堆快照</b></p>
+        <pre style="margin:8px 0 0"><span class="c"># 线上最稳的写法：先 dump 再分析，不要在事故现场开 MAT</span>
+$ jmap -dump:format=b,file=/tmp/heap.hprof <span class="n">12345</span>
+
+<span class="c"># 更保险：让 JVM 自己在 OOM 时留证据（必须提前加启动参数）</span>
+-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dump
+
+<span class="c"># 确认参数是否生效</span>
+$ jinfo -flag HeapDumpOnOutOfMemoryError <span class="n">12345</span></pre>
+        <p class="anno">一个 4G 的堆 dump 出来大约 4G（压缩指针下略小），<b>别往系统盘写</b>；dump 期间会 STW，最好摘掉流量再做。</p>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ MAT 分析：支配树 + GC Roots 引用链</b></p>
+        <pre style="margin:8px 0 0">MAT 里按顺序看三张表：
+1. Leak Suspects      <span class="c">// 自动给出的可疑点，先扫一眼</span>
+2. Dominator Tree     <span class="c">// 按"如果它被回收能释放多少内存"排序</span>
+3. Path to GC Roots   <span class="c">// 右键对象 → exclude weak/soft refs → 看谁在拴着它</span>
+
+典型输出：
+com.demo.cache.LocalCache  -&gt;  static Map&lt;String,OrderDTO&gt; cache
+  -&gt;  HashMap$Node[]  -&gt;  1,204,331 entries  (96 MB retained)</pre>
+        <p class="anno">定位要点：<b>支配树找"大块头"，引用链找"谁不该持有它"</b>。链上出现 <code class="i">ThreadLocal$ThreadLocalMap</code>、静态 Map、连接池、监听器列表，基本就锁定泄漏源了。</p>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 4</span></div>
+  </div>
+
+  <h3>OOM 的六种形态（面试常问"你见过哪些 OOM"）</h3>
+  <table>
+    <tr><th>报错信息</th><th>耗尽的区域</th><th>典型原因</th></tr>
+    <tr><td><code>Java heap space</code></td><td>堆</td><td>大对象、缓存无上限、一次性查全表</td></tr>
+    <tr><td><code>GC overhead limit exceeded</code></td><td>堆</td><td>GC 花了 98% 时间却只回收不到 2%，本质还是泄漏</td></tr>
+    <tr><td><code>Metaspace</code></td><td>元空间</td><td>动态生成类（CGLIB、反射、Groovy 脚本）未卸载</td></tr>
+    <tr><td><code>unable to create new native thread</code></td><td>线程栈 / OS 限制</td><td>线程池无界、<code>ulimit -u</code> 太小</td></tr>
+    <tr><td><code>Direct buffer memory</code></td><td>直接内存</td><td>Netty NIO 未释放 <code>ByteBuf</code>，<code>-XX:MaxDirectMemorySize</code></td></tr>
+    <tr><td><code>Requested array size exceeds VM limit</code></td><td>堆</td><td><code>new byte[Integer.MAX_VALUE]</code> 这类硬错误</td></tr>
+  </table>
+
+  <div class="card tip">
+    <h4>排查口诀（现场就按这个走）</h4>
+    <div class="kv"><b>看趋势</b><span><code class="i">jstat -gcutil pid 1000</code> → OU 一路上涨且 FGC 后不降</span></div>
+    <div class="kv"><b>看对象</b><span><code class="i">jmap -histo:live</code> → 哪个类实例数异常</span></div>
+    <div class="kv"><b>看引用链</b><span>MAT → Path to GC Roots（排除软/弱引用）</span></div>
+    <div class="kv"><b>别急着加堆</b><span>加 <code class="i">-Xmx</code> 只是把爆炸时间往后推，泄漏还在</span></div>
+  </div>
+</section>
+
+<section id="s3">
+  <p class="kicker">03 / DEADLOCK</p>
+  <h2>死锁：<em>jstack 会直接告诉你</em></h2>
+  <p class="lead">死锁是四类问题里最好确认的——<code class="i">jstack</code> 在 dump 末尾会自己跑一遍检测，发现环就打印 <code class="i">Found one Java-level deadlock</code>。难的不是发现，是<b>写代码时就别让它发生</b>。</p>
+
+  <h3>一段必现的死锁</h3>
+  <pre><span class="k">public class</span> <span class="t">DeadlockDemo</span> {
+    <span class="k">private static final</span> <span class="t">Object</span> A = <span class="k">new</span> <span class="t">Object</span>();
+    <span class="k">private static final</span> <span class="t">Object</span> B = <span class="k">new</span> <span class="t">Object</span>();
+
+    <span class="k">public static void</span> <span class="m">main</span>(<span class="t">String</span>[] args) {
+        <span class="k">new</span> <span class="t">Thread</span>(() -&gt; {
+            <span class="k">synchronized</span> (A) {
+                <span class="m">sleep</span>(<span class="n">100</span>);          <span class="c">// 留出时间让 t2 拿到 B</span>
+                <span class="k">synchronized</span> (B) { System.out.println(<span class="s">"t1 ok"</span>); }
+            }
+        }, <span class="s">"t1"</span>).start();
+
+        <span class="k">new</span> <span class="t">Thread</span>(() -&gt; {
+            <span class="k">synchronized</span> (B) {
+                <span class="m">sleep</span>(<span class="n">100</span>);
+                <span class="k">synchronized</span> (A) { System.out.println(<span class="s">"t2 ok"</span>); }   <span class="c">// ← 顺序反了</span>
+            }
+        }, <span class="s">"t2"</span>).start();
+    }
+}</pre>
+  <p class="anno">本质就一句话：<b>两个线程以相反顺序抢同一组锁</b>。生产上更隐蔽的版本是"转账 A→B"和"转账 B→A"、库存扣减与订单创建互锁。</p>
+
+  <h3>jstack 的输出长这样</h3>
+  <pre>$ jstack <span class="n">12345</span> | tail -<span class="n">30</span>
+
+Found one Java-level deadlock:
+=============================
+<span class="s">"t2"</span>:
+  waiting to lock monitor 0x00007f2c1000b3e8 (object 0x000000076ab2b0a8, a java.lang.Object),
+  which is held by <span class="s">"t1"</span>
+<span class="s">"t1"</span>:
+  waiting to lock monitor 0x00007f2c1000b2e8 (object 0x000000076ab2b0d8, a java.lang.Object),
+  which is held by <span class="s">"t2"</span>
+
+Java stack information <span class="k">for</span> the threads listed above:
+===================================================
+<span class="s">"t2"</span>:
+        at com.demo.DeadlockDemo.lambda$main$1(DeadlockDemo.java:<span class="n">18</span>)
+        - waiting to lock &lt;0x000000076ab2b0a8&gt; (a java.lang.Object)
+        - locked &lt;0x000000076ab2b0d8&gt; (a java.lang.Object)
+
+<span class="s">"t1"</span>:
+        at com.demo.DeadlockDemo.lambda$main$0(DeadlockDemo.java:<span class="n">11</span>)
+        - waiting to lock &lt;0x000000076ab2b0d8&gt; (a java.lang.Object)
+        - locked &lt;0x000000076ab2b0a8&gt; (a java.lang.Object)
+
+Found <span class="n">1</span> deadlock.</pre>
+  <p class="anno"><code class="i">waiting to lock</code> 是我想要的、<code class="i">locked</code> 是我已经拿着的。两边交叉，就是环。行号直接指到 <code class="i">synchronized</code> 那一行。</p>
+
+  <h3>四个必要条件与打破方式</h3>
+  <table>
+    <tr><th>条件</th><th>含义</th><th>打破手段</th></tr>
+    <tr><td>互斥</td><td>资源同一时刻只能被一个线程持有</td><td class="no">基本破不了（锁的本质），可用无锁结构/CAS 规避</td></tr>
+    <tr><td>占有并等待</td><td>拿着 A 再去等 B</td><td class="ok">一次性申请全部资源（<code>tryLock</code> 全部成功再干活）</td></tr>
+    <tr><td>不可剥夺</td><td>别人不能强行抢走我的锁</td><td class="ok"><code>tryLock(timeout)</code>，超时放弃已持有的锁并重试</td></tr>
+    <tr><td>循环等待</td><td>A 等 B、B 等 A 成环</td><td class="ok">全局统一加锁顺序（按 ID 排序后加锁）</td></tr>
+  </table>
+
+  <div class="card tip">
+    <h4>工程上最实用的两条</h4>
+    <div class="kv"><b>统一顺序</b><span>任何需要多把锁的地方，按对象 hash / 主键 ID <b>排序后</b>依次加锁；转账场景对 <code class="i">min(idA,idB)</code> 先加锁</span></div>
+    <div class="kv"><b>带超时</b><span><code class="i">ReentrantLock.tryLock(1, SECONDS)</code>，失败就回滚重试，绝不无限等</span></div>
+    <div class="kv"><b>别在锁里调外部</b><span>锁内做 RPC / 发 MQ / 查库，等于把锁的持有时间交给别人</span></div>
+  </div>
+
+  <div class="card warn">
+    <h4>注意：jstack 只能发现 synchronized 和 ReentrantLock 的死锁</h4>
+    <p>它检测的是 <b>对象监视器</b>层面的环。像"线程 A 等线程 B 的 Future、B 又在等 A 的结果"这种<b>逻辑死锁</b>，jstack 不会报 deadlock，只能看到一堆 <code class="i">WAITING (parking)</code>。这类要靠 <code class="i">Arthas thread -b</code> 或人工看调用链。另外数据库行锁死锁更常见，得看 <code class="i">SHOW ENGINE INNODB STATUS</code>。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <p class="kicker">04 / GC</p>
+  <h2>GC 频繁：先分清<em>哪种 GC</em></h2>
+  <p class="lead">"GC 频繁"是个模糊描述。Minor GC 每秒几次通常正常（G1 的 Young GC 本来就勤），Full GC 每分钟一次就已经很严重。判断错方向，后面全白干。</p>
+
+  <table>
+    <tr><th>观察项</th><th>Minor GC 频繁</th><th>Full GC 频繁</th></tr>
+    <tr><td>jstat 看哪列涨</td><td><code>YGC</code> 快速增加，<code>FGC</code> 不动</td><td><code>FGC</code> 增加，<code>FGCT</code> 占比飙升</td></tr>
+    <tr><td>单次停顿</td><td>几 ms ~ 几十 ms</td><td>几百 ms ~ 数秒（最伤）</td></tr>
+    <tr><td>老年代占用</td><td>正常波动</td><td>持续上涨或接近满</td></tr>
+    <tr><td>常见原因</td><td>新生代太小、对象晋升过快、创建速率高</td><td>内存泄漏、大对象直入老年代、元空间不足、堆太小</td></tr>
+    <tr><td>处理方向</td><td>调大 <code>-Xmn</code> / <code>-XX:MaxTenuringThreshold</code>，减少临时对象</td><td>先查泄漏，再谈调参（第 2 节流程）</td></tr>
+  </table>
+
+  <h3>用 GC 日志确认（比 jstat 更准）</h3>
+  <pre><span class="c"># JDK 9+ 统一日志（推荐）</span>
+-Xlog:gc*:file=/data/logs/gc.log:time,uptime,level,tags:filecount=5,filesize=50M
+
+<span class="c"># JDK 8 及以前</span>
+-XX:+PrintGCDetails -XX:+PrintGCDateStamps -Xloggc:/data/logs/gc.log
+
+<span class="c"># 日志里看到这行，就是 Full GC（G1 下叫 Full GC 或 Pause Full）</span>
+[2026-03-11T09:12:31.882+0800][info][gc] GC(<span class="n">412</span>) Pause Full (System.gc()) <span class="n">1843M</span>-&gt;<span class="n">1799M</span>(2048M) <span class="n">1203.882ms</span></pre>
+  <p class="anno">重点看三个数：<b>回收前后占用</b>（<code class="i">1843M-&gt;1799M</code> 几乎没降 = 全是活对象）、<b>停顿时间</b>、<b>触发原因</b>。看到 <code class="i">System.gc()</code> 要立刻去代码里搜——很多人自己写了 <code class="i">System.gc()</code> 或者用了 <code class="i">DirectByteBuffer</code> 清理。</p>
+
+  <h3>吞吐量 vs 延迟：调参的本质是二选一</h3>
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>吞吐量优先（批处理、离线任务）</h4>
+      <div class="kv"><b>目标</b><span>总 GC 时间占比 &lt; 1%</span></div>
+      <div class="kv"><b>参数</b><span><code class="i">-XX:GCTimeRatio=99</code>、Parallel GC、大堆</span></div>
+      <div class="kv"><b>代价</b><span>单次停顿可能到秒级，但总时间少</span></div>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>延迟优先（在线接口）</h4>
+      <div class="kv"><b>目标</b><span>P99 停顿 &lt; 100~200 ms</span></div>
+      <div class="kv"><b>参数</b><span><code class="i">-XX:MaxGCPauseMillis=100</code>（G1 软目标）</span></div>
+      <div class="kv"><b>代价</b><span>年轻代更小、GC 次数更多，吞吐量下降</span></div>
+    </div>
+  </div>
+  <p class="anno">面试常追问"<code class="i">MaxGCPauseMillis</code> 设 10ms 行不行"——不行。它只是<b>软目标</b>，G1 会通过缩小 Young 区来凑，结果 GC 次数暴涨、总吞吐崩掉，极端情况退化成 Full GC。经验值 100~200ms。</p>
+
+  <div class="card warn">
+    <h4>GC 频繁的五个常见根因（按出现概率排）</h4>
+    <div class="kv"><b>① 缓存无上限</b><span><code class="i">static Map</code> 或本地缓存没设容量/过期，最典型的泄漏</span></div>
+    <div class="kv"><b>② 大对象</b><span>一次 <code class="i">select *</code> 捞几十万行、大 JSON 全量加载，直接进老年代</span></div>
+    <div class="kv"><b>③ 堆太小</b><span>容器 limit 1G，JVM 默认堆按宿主机算 → 频繁 GC 甚至被 OOMKilled</span></div>
+    <div class="kv"><b>④ 晋升过快</b><span>Survivor 太小，对象一两轮就进老年代</span></div>
+    <div class="kv"><b>⑤ 元空间/直接内存</b><span>动态类、Netty 堆外内存，表现为 FGC 但堆看着不满</span></div>
+  </div>
+</section>
+
+<section id="s5">
+  <p class="kicker">05 / TOOLKIT</p>
+  <h2>工具矩阵与 <em>Arthas</em></h2>
+  <p class="lead">面试官问"你平时用什么工具排查"，答"jstack 和 jmap"只是及格；能说清<b>每个工具在什么场景下比另一个更合适</b>，才是加分项。</p>
+
+  <table>
+    <tr><th>工具</th><th>用途</th><th>最常用命令</th></tr>
+    <tr><td><code>jps</code></td><td>列出本机 Java 进程（比 <code>ps</code> 干净）</td><td><code>jps -l -m</code></td></tr>
+    <tr><td><code>jstack</code></td><td>线程栈 dump，查死锁/卡死/CPU 高</td><td><code>jstack -l &lt;pid&gt; &gt; dump.log</code></td></tr>
+    <tr><td><code>jmap</code></td><td>堆直方图与堆快照</td><td><code>jmap -histo:live &lt;pid&gt; | head -20</code></td></tr>
+    <tr><td><code>jstat</code></td><td>GC 与堆各区实时统计（几乎无开销）</td><td><code>jstat -gcutil &lt;pid&gt; 1000</code></td></tr>
+    <tr><td><code>jinfo</code></td><td>查看/动态修改 JVM 参数</td><td><code>jinfo -flags &lt;pid&gt;</code></td></tr>
+    <tr><td><code>jcmd</code></td><td>一站式诊断入口（JDK7+，逐步取代上面几个）</td><td><code>jcmd &lt;pid&gt; VM.flags</code> / <code>GC.heap_info</code></td></tr>
+    <tr><td><code>Arthas</code></td><td>在线诊断，可看方法入参/耗时/反编译，<b>不用重启</b></td><td><code>trace com.demo.OrderService create '#cost &gt; 100'</code></td></tr>
+    <tr><td><code>MAT</code></td><td>离线分析 hprof，支配树 + 引用链</td><td>GUI 打开 → Dominator Tree</td></tr>
+  </table>
+
+  <h3>Arthas：把"线上不能加日志"这件事解决了</h3>
+  <pre><span class="c"># 启动（attach 到目标进程）</span>
+$ java -jar arthas-boot.jar <span class="n">12345</span>
+
+<span class="c"># ① 总览：线程数、GC、堆、运行时</span>
+[arthas@12345]$ dashboard
+
+<span class="c"># ② 最忙的 3 个线程 + 堆栈（等价于 top -Hp + jstack，但一步到位）</span>
+[arthas@12345]$ thread -n <span class="n">3</span>
+[arthas@12345]$ thread -b                  <span class="c">// 直接找阻塞其他线程的"元凶"</span>
+
+<span class="c"># ③ 方法级耗时：只打印超过 100ms 的调用</span>
+[arthas@12345]$ trace com.demo.OrderService create <span class="s">'#cost &gt; 100'</span>
+
+<span class="c"># ④ 看入参和返回值（不重启加日志）</span>
+[arthas@12345]$ watch com.demo.OrderService create <span class="s">'{params, returnObj, throwExp}'</span> -x <span class="n">2</span>
+
+<span class="c"># ⑤ 确认线上跑的到底是哪个版本 / 谁加载的类</span>
+[arthas@12345]$ jad com.demo.OrderService
+[arthas@12345]$ sc -d com.demo.OrderService</pre>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>场景 1：接口偶发慢 800ms</h4>
+      <p>日志只有总耗时，不知道慢在哪。用 <code class="i">trace</code> 抓慢调用，输出里每个子调用的 <code class="i">cost</code> 一目了然，通常能定位到某次 Redis 或 DB 调用。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>场景 2：容器里 CPU 高</h4>
+      <p>K8s 里 PID 映射混乱，<code class="i">top -Hp</code> 不好使。直接 <code class="i">thread -n 3</code> 拿前三名忙线程的栈，跳过失真环节。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>场景 3：线上行为与代码不一致</h4>
+      <p>怀疑发布没生效或类冲突。<code class="i">sc -d</code> 看 ClassLoader 和 jar 路径，<code class="i">jad</code> 反编译看真实字节码。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>场景 4：某个参数传错了</h4>
+      <p><code class="i">watch {params, returnObj}</code> 抓几次真实调用，不用发版加日志、不用改代码。</p>
+    </div>
+  </div>
+
+  <div class="card warn">
+    <h4>Arthas 的三个注意点</h4>
+    <div class="kv"><b>有开销</b><span><code class="i">trace</code>/<code class="i">watch</code> 走字节码增强，高 QPS 接口上会明显拖慢，务必加条件（<code class="i">#cost&gt;100</code>）并限次</span></div>
+    <div class="kv"><b>会失效</b><span>重启后增强消失；<code class="i">stop</code> 时务必确认已 <code class="i">reset</code> 增强过的类</span></div>
+    <div class="kv"><b>要权限</b><span>attach 需要与 java 进程同用户，容器里通常要 <code class="i">docker exec -u</code></span></div>
+  </div>
+</section>
+
+<section id="s6">
+  <p class="kicker">06 / REPORT</p>
+  <h2>排查<em>报告模板</em></h2>
+  <p class="lead">面试时讲排障经历，最容易犯的错是"流水账"：我先 top、又 jstack、然后重启了。用五段式讲，逻辑立刻清楚，也显得你有复盘习惯。</p>
+
+  <div class="card">
+    <h4>五段式骨架</h4>
+    <div class="kv"><b>① 现象</b><span>什么时间、什么指标、影响面（多少请求失败 / 哪个接口）</span></div>
+    <div class="kv"><b>② 定位过程</b><span>按什么顺序排除了哪些可能，用了哪条命令，看到了什么</span></div>
+    <div class="kv"><b>③ 根因</b><span>一句话说清，落到代码行 / 配置项，不是"内存不够"</span></div>
+    <div class="kv"><b>④ 修复</b><span>临时止血 + 根本修复，分别做了什么</span></div>
+    <div class="kv"><b>⑤ 预防</b><span>监控、告警、压测、代码规范，防止同类再犯</span></div>
+  </div>
+
+  <h3>完整示例：CPU 100% 是正则回溯导致的</h3>
+  <div class="card soft">
+    <h4>① 现象</h4>
+    <p>3 月 11 日 09:12 起，订单服务 <code class="i">order-api</code> 所在节点 CPU 从 15% 涨到 390%（4 核），P99 从 80ms 涨到 2.3s，订单创建接口错误率 12%。无发布、无流量突增。</p>
+  </div>
+  <div class="card soft">
+    <h4>② 定位过程</h4>
+    <p><code class="i">top</code> 确认 java 进程占 398%；<code class="i">top -Hp 12345</code> 发现两个线程各占 99%，TID 12648 / 12651；<code class="i">printf "%x"</code> 转 <code class="i">3168</code>；<code class="i">jstack</code> 连打三次，两次都停在同一处：栈顶是 <code class="i">Pattern$Loop.match</code>，往下是 <code class="i">OrderNoValidator.validate:42</code>。<b>排除</b>了 GC（jstat 显示 FGC 次数正常）、死锁（无 deadlock 段）、下游依赖（RT 正常）。</p>
+  </div>
+  <div class="card soft">
+    <h4>③ 根因</h4>
+    <p>订单号校验用了 <code class="i">^(\d+)+$</code> 这类<b>嵌套量词</b>正则，且未限制长度。攻击者/异常客户端传入 2 万字符的纯数字串时，匹配失败会触发指数级回溯，单次校验耗尽一个核。属于 <b>ReDoS（正则拒绝服务）</b>。</p>
+  </div>
+  <div class="card soft">
+    <h4>④ 修复</h4>
+    <p><b>止血</b>：网关层对 <code class="i">orderNo</code> 参数限长 32，重启两个异常节点。<br><b>根治</b>：正则改为 <code class="i">^\d{1,32}$</code>（去掉嵌套量词，加长度上限），代码评审加规则：校验类正则必须显式限长。</p>
+  </div>
+  <div class="card soft">
+    <h4>⑤ 预防</h4>
+    <p>① 接入 JVM 监控（CPU / FGC / 线程数）并配 80% 阈值告警；② 网关统一做参数长度与字符集校验；③ 加一条压测用例：超长脏数据输入；④ 复盘文档入库，团队内分享 ReDoS 案例。</p>
+  </div>
+
+  <div class="card tip">
+    <h4>这个例子为什么在面试里好用</h4>
+    <p>它同时展示了：<b>命令熟练度</b>（top -Hp → printf → jstack 的完整链路）、<b>排除法思维</b>（主动说"我先排除了 GC 和死锁"）、<b>根因深度</b>（能说出 ReDoS 这个名字）、<b>工程闭环</b>（止血 + 根治 + 预防三段分开）。四件事凑齐，就是 P6/P7 的排障叙事。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <p class="kicker">07 / SELF CHECK</p>
+  <h2>今天的<em>自测</em></h2>
+  <details><summary>CPU 100%，你的完整命令顺序是什么？</summary><p>① <code>top</code> 找 java 进程 PID；② <code>top -Hp &lt;pid&gt;</code> 找高 CPU 的线程 TID；③ <code>printf "%x\n" &lt;tid&gt;</code> 转十六进制；④ <code>jstack &lt;pid&gt; &gt; dump.log</code>；⑤ 在 dump 里 grep <code>nid=0x&lt;hex&gt;</code>，看堆栈落到哪行代码。</p></details>
+  <details><summary>为什么 top -Hp 输出的那一列不能当进程号用？</summary><p>加了 <code>-H</code> 后 top 展示的是线程，PID 列显示的其实是线程 ID（TID）。拿它去 jstack 会 attach 到不存在的进程，报 "well-known file is not secure" 或 "No such process"。</p></details>
+  <details><summary>jstack 里搜不到 nid 怎么办？</summary><p>先检查十六进制是否写对（小写、无 0x 以外的前缀、别把 TID 和 PID 弄混）。仍搜不到可能是线程已退出（瞬间型问题），需要连打 3 次 dump 比对；或者 jstack 本身因安全点未进入而没抓到，可加 <code>-F</code>（会 STW）。</p></details>
+  <details><summary>线程栈全是 RUNNABLE，说明没问题吗？</summary><p>不说明。RUNNABLE 包含"正在跑"和"在等操作系统资源（如 socketRead）"两种情况，JVM 感知不到后者。要结合栈帧判断：卡在 <code>socketRead0</code> / <code>epollWait</code> 就是 IO 阻塞，不是真在算。</p></details>
+  <details><summary>内存泄漏和内存溢出的区别？</summary><p>泄漏是对象已无用但仍被 GC Roots 可达，回收不掉，特征是老年代在 Full GC 后依然不降；溢出是申请内存失败抛 OOM，是结果。泄漏最终会导致溢出，但溢出也可能只是堆太小或单次数据量过大。</p></details>
+  <details><summary>怎么用 jstat 判断发生了内存泄漏？</summary><p><code>jstat -gcutil &lt;pid&gt; 1000</code> 连续观察：老年代使用率（O 列）单调上涨、Full GC 次数（FGC）持续增加、且每次 FGC 之后老年代占用基本不回落——三条同时成立，基本就是泄漏。</p></details>
+  <details><summary>jmap -histo:live 有什么风险？</summary><p><code>:live</code> 为了只统计存活对象，会先触发一次 Full GC，线上会造成秒级 STW。低峰期执行，或改用 <code>jcmd &lt;pid&gt; GC.class_histogram</code> / Arthas heapdump。</p></details>
+  <details><summary>MAT 里怎么从"大对象"找到"谁在引用它"？</summary><p>先在 Dominator Tree 按 retained size 排序找到大块头，右键该对象 → Path to GC Roots → 排除 weak/soft/phantom 引用，剩下的强引用链顶端就是持有者（常见是静态 Map、ThreadLocalMap、连接池、监听器列表）。</p></details>
+  <details><summary>死锁的四个必要条件，工程上你最常打破哪一个？</summary><p>互斥、占有并等待、不可剥夺、循环等待。最常打破"循环等待"——所有多锁场景按统一顺序（如主键 ID 排序）加锁；其次是"不可剥夺"——用 <code>tryLock(timeout)</code> 超时放弃。</p></details>
+  <details><summary>jstack 能检测所有死锁吗？</summary><p>不能。它只检测对象监视器（synchronized / ReentrantLock）层面的环。线程池里 A 等 B 的 Future、B 等 A 的结果这类逻辑死锁，栈上只是一堆 WAITING，不会打印 deadlock 段。数据库死锁要看 InnoDB 状态。</p></details>
+  <details><summary>Minor GC 很频繁但 Full GC 正常，要不要处理？</summary><p>先看停顿是否影响 P99。G1 下 Young GC 勤是设计使然，单次几 ms 可接受就不必动。若停顿明显，可适当增大年轻代（<code>-Xmn</code> / <code>-XX:G1NewSizePercent</code>）或减少临时对象产生；不要盲目调 <code>MaxGCPauseMillis</code> 到极小值。</p></details>
+  <details><summary>Arthas 的 trace 和 watch 有什么区别？</summary><p><code>trace</code> 看调用链路上每个子调用的耗时，用来定位"慢在哪一层"；<code>watch</code> 看方法入参、返回值、异常，用来定位"数据为什么不对"。两者都基于字节码增强，都有性能开销，必须加条件与次数限制。</p></details>
+
+  <div class="card tip" style="margin-top:26px">
+    <h4>D4 完成标准</h4>
+    <ul>
+      <li>能不看资料写出 CPU 100% 的五步命令链，并解释每步为什么这么做</li>
+      <li>能说清泄漏与溢出的区别，能背出 jstat 的三个泄漏判据</li>
+      <li>能写出必现死锁的代码，并说出四种打破方式各自对应哪个条件</li>
+      <li>能说出至少 6 个工具各自的适用场景，以及 Arthas 三个常用命令</li>
+      <li>能用五段式口头讲完一个完整的排障案例（含止血与预防）</li>
+    </ul>
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">全中 → 进 D5（手写 mini-IOC）。</p>
+  </div>
+</section>
+
+<footer>W08 · D4 · 线上问题排查　|　本页离线可用，直接双击打开</footer>
+</main>
+
+<script>
+const bar=document.getElementById('bar');
+addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(scrollY/Math.max(1,h)*100)+'%';},{passive:true});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.06});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-stepper]').forEach(root=>{
+  const stage=root.querySelector('.stage');
+  const items=[...stage.querySelectorAll('[data-step]')];
+  if(!items.length)return;
+  const max=Math.max(...items.map(i=>+i.dataset.step));
+  const idxEl=root.querySelector('.idx');
+  const bP=root.querySelector('[data-act="prev"]'),bN=root.querySelector('[data-act="next"]'),
+        bL=root.querySelector('[data-act="play"]'),bR=root.querySelector('[data-act="reset"]');
+  let cur=0,timer=null;
+  function render(){items.forEach(el=>el.classList.toggle('on',+el.dataset.step<=cur));
+    idxEl.textContent=cur+' / '+max;bP.disabled=cur===0;bN.disabled=cur===max;if(cur===max)stop();}
+  function go(n){cur=Math.max(0,Math.min(max,n));render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}bL.textContent='▶ 播放';}
+  function play(){if(timer){stop();return;}if(cur>=max)cur=0;bL.textContent='❚❚ 暂停';
+    timer=setInterval(()=>{if(cur>=max){stop();return;}go(cur+1);},1600);go(cur+1);}
+  bP.onclick=()=>{stop();go(cur-1);};bN.onclick=()=>{stop();go(cur+1);};
+  bL.onclick=play;bR.onclick=()=>{stop();go(0);};render();
+});
+</script>
+</body>
+</html>

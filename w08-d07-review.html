@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W08 · D7 · 周复盘</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1728;--panel2:#101c31;--line:rgba(151,171,209,.15);--line2:rgba(151,171,209,.28);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#fbbf24;--c2:#fde68a;--green:#3ddc97;--cyan:#22d3ee;--violet:#a78bfa;--rose:#fb7185;--amber:#f59e0b;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(251,191,36,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.07),transparent 62%);background-attachment:fixed}
+a{color:inherit}::selection{background:var(--c);color:#1f1403}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--c),var(--violet));box-shadow:0 0 14px rgba(251,191,36,.55)}
+nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:10px clamp(14px,3vw,40px);backdrop-filter:blur(18px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--c);font-weight:700;white-space:nowrap;margin-right:10px}
+nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(14px,3vw,40px) 90px}
+section{padding:52px 0 8px;opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+section.in{opacity:1;transform:none}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 8px}
+h2{font-size:clamp(23px,2.4vw,31px);margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h2 em{font-style:normal;color:var(--c)}
+.lead{color:var(--muted);margin:0 0 22px;max-width:780px;font-size:14.5px}
+h3{font-size:17px;margin:30px 0 10px;color:var(--text)}
+h3::before{content:"";display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:-1px}
+p{margin:10px 0;color:var(--text2)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}li{margin:5px 0}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(251,191,36,.12);color:var(--c2);padding:1px 6px;border-radius:5px;border:1px solid rgba(251,191,36,.24)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.card.soft{background:rgba(255,255,255,.022)}
+.card.warn{border-color:rgba(251,113,133,.3);background:linear-gradient(160deg,rgba(251,113,133,.09),transparent)}
+.card.tip{border-color:rgba(61,220,151,.28);background:linear-gradient(160deg,rgba(61,220,151,.08),transparent)}
+.card h4{margin:0 0 8px;font-size:14.5px;color:var(--text)}
+pre{background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0;color:#c9d6ee}
+.k{color:#ff9ec7}.t{color:#7dd3fc}.s{color:#a5e887}.c{color:#5d6a83;font-style:italic}.n{color:#ffb454}.m{color:#c4b5fd}
+.anno{display:inline-block;color:var(--faint);font-size:11.5px}
+header.hero{padding:60px 0 20px}
+.hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--c),var(--c2) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--muted)}
+.pill b{color:var(--c);font-weight:700}
+.stepper{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.stage{padding:24px 20px;min-height:140px;position:relative}
+.ctrl{display:flex;gap:8px;align-items:center;padding:10px 15px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl .idx{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+[data-step]{display:none}
+[data-step].on{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.node{border:1px solid var(--line2);border-radius:9px;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:11.5px;transition:.35s;text-align:center;line-height:1.5}
+.node b{display:block;color:var(--c);font-size:11px}
+.node small{color:var(--faint);font-size:10px}
+.node.on{border-color:var(--c);box-shadow:0 0 20px rgba(251,191,36,.2)}
+.node.ok{border-color:var(--green);background:rgba(61,220,151,.1)}
+.node.bad{border-color:var(--rose);background:rgba(251,113,133,.12)}
+.arw{color:var(--faint);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:rgba(255,255,255,.04);color:var(--text);font-weight:600;font-size:12.5px}
+td{color:var(--text2)}
+td code{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.ok{color:var(--green)}.no{color:var(--rose)}.mid{color:var(--amber)}
+details{border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin:9px 0;background:rgba(255,255,255,.022)}
+details[open]{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.05)}
+summary{cursor:pointer;font-size:14px;color:var(--text2);list-style:none;display:flex;gap:10px;align-items:flex-start}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--c);color:var(--c);font-size:11px;display:grid;place-items:center;font-family:var(--mono);margin-top:3px}
+details p{padding-left:29px;margin:8px 0 2px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}
+.kv b{color:var(--c2);font-family:var(--mono);font-size:12.5px;flex:0 0 auto;min-width:90px}
+.kv span{font-size:13.5px;color:var(--text2)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:56px 0 20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <span class="brand">W08 · D7</span>
+  <a href="#s1">六天串联</a><a href="#s2">自检表</a><a href="#s3">快问快答</a><a href="#s4">下周预告</a>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="kicker">JAVA 后端 · WEEK 08 · DAY 07</p>
+  <h1>周<em>复盘</em></h1>
+  <p class="lead">本周六天是一条完整的因果链，不是六个孤立知识点。今天只做三件事：<b>把链连起来、把漏洞找出来、把下周的门推开</b>。</p>
+  <div class="meta">
+    <span class="pill">W08 · D7</span><span class="pill">预计 <b>2 h</b></span><span class="pill">产出：<b>自检清单 + 下周计划</b></span>
+  </div>
+</header>
+
+<section id="s1">
+  <p class="kicker">01 / CHAIN</p>
+  <h2>六天，一条<em>因果链</em></h2>
+  <p class="lead">面试里最容易被追问的，不是"G1 有几个 Region"，而是"你说的这些之间有什么关系"。下面这条链，从内存怎么分一直推到项目怎么交付。</p>
+
+  <div class="chain">
+    <div class="node"><b>D1</b>内存怎么分<small>区域 / 对象布局</small></div><span class="arw">→</span>
+    <div class="node"><b>D2</b>垃圾怎么收<small>GC Roots / 收集器</small></div><span class="arw">→</span>
+    <div class="node"><b>D3</b>类怎么进来<small>加载 / 双亲委派</small></div>
+  </div>
+  <div class="chain">
+    <div class="node"><b>D4</b>线上怎么查<small>CPU / OOM / 死锁</small></div><span class="arw">→</span>
+    <div class="node"><b>D5</b>容器怎么写<small>扫描 / DI / 代理</small></div><span class="arw">→</span>
+    <div class="node ok"><b>D6</b>项目怎么交付<small>简历 / 面试</small></div>
+  </div>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① D1　空间基础</b></p>
+        <p>"先看对象放在哪：栈上是局部变量和栈帧，堆里是对象实例，方法区/元空间放类元数据，直接内存给 NIO。<b>压缩指针让引用只占 4 字节，代价是堆不能超 32G</b>。"</p>
+        <p class="anno">串到下一环：知道了对象在哪、多大，才能谈"谁该被回收"。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② D2　回收规则</b></p>
+        <p>"判定死活用可达性分析而不是引用计数，因为后者解决不了循环引用。GC Roots 是栈帧局部变量、静态属性、JNI 引用这些。<b>分代假设是"绝大多数对象朝生夕死"</b>，所以年轻代复制、老年代标记整理。"</p>
+        <p class="anno">串到下一环：GC 只回收"不可达"，那"可达但没用"就是泄漏。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ D3　类的入口</b></p>
+        <p>"类要经过加载、验证、准备、解析、初始化。双亲委派保证 <code class="i">java.lang.String</code> 不会被你自己写的版本替换；TCCL 是为了让 Bootstrap 加载的 <code class="i">DriverManager</code> 能找到业务侧 jar 里的驱动。"</p>
+        <p class="anno">串到下一环：动态生成类过多 → 元空间只增不减 → 线上 OOM。</p>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ D4　故障现场</b></p>
+        <p>"排障看三个维度：<b>线程</b>用 jstack、<b>对象</b>用 jmap、<b>趋势</b>用 jstat。CPU 高就走 top -Hp → printf 转 hex → jstack 搜 nid 这条固定链，连打三次比一次可靠。"</p>
+        <p class="anno">串到下一环：会排查的人，写代码时就会避开这些坑（无界缓存、锁内 RPC）。</p>
+      </div>
+      <div data-step="5">
+        <p style="margin-top:0"><b>⑤ D5　容器原理</b></p>
+        <p>"IoC 就四步：扫描注解、反射实例化进单例池、按类型注入字段、JDK 代理替换池中对象。<b>代理必须在注入之前完成</b>，否则字段里还是原对象。"</p>
+        <p class="anno">串到下一环：理解 Bean 创建顺序，才能解释 AOP 自调用失效和循环依赖。</p>
+      </div>
+      <div data-step="6">
+        <p style="margin-top:0"><b>⑥ D6　交付</b></p>
+        <p>"两个项目一个证明<b>能观测</b>（JVM 监控），一个证明<b>懂原理</b>（mini-IOC）。简历写'一句话 + 三技术点 + 一量化'，自述按 15 分钟切五段，第三段讲一个坑。"</p>
+        <p class="anno">串到下周：Spring 的每个"魔法"，都能在 D5 找到朴素原型。</p>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 6</span></div>
+  </div>
+
+  <h3>把这条链讲成一段话</h3>
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>D1 · 内存怎么分</h4>
+      <p>线程私有的栈 / PC，线程共享的堆 / 方法区，外挂的直接内存。对象头 + 压缩指针决定了"堆为什么别超 32G"。这是后面所有问题的<b>空间基础</b>。</p>
+      <p class="anno">串到下一环：有了布局，才能谈"哪些对象能回收"。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>D2 · 垃圾怎么收</h4>
+      <p>可达性分析 + GC Roots 判定死活，分代假设决定收集器结构，G1 用 Region 换取可预测停顿。四种引用是"回收时机"的旋钮。</p>
+      <p class="anno">串到下一环：GC 只回收"不可达"，那"泄漏"就是可达但无用。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>D3 · 类怎么进来</h4>
+      <p>加载-验证-准备-解析-初始化，双亲委派保证核心类唯一，TCCL 解决父加载器回调子类的死结。元空间 OOM 就发生在这里。</p>
+      <p class="anno">串到下一环：动态生成类过多 → Metaspace 撑爆 → 线上 OOM。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>D4 · 线上怎么查</h4>
+      <p>CPU 高走 top -Hp → printf → jstack；内存走 jstat → histo → dump → MAT；死锁看 jstack 的 deadlock 段。工具只是手段，<b>排除法</b>才是方法。</p>
+      <p class="anno">串到下一环：会排查的人，写代码时会主动避开这些坑。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>D5 · 容器怎么写</h4>
+      <p>扫描 → 实例化 → 注入 → 代理，四步就是 IoC 的全部骨架。写一遍才明白 Spring 的扩展点是在哪一步插进去的。</p>
+      <p class="anno">串到下一环：理解了 Bean 的创建顺序，才能解释 AOP 失效和循环依赖。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>D6 · 项目怎么交付</h4>
+      <p>监控工具证明你能观测 JVM，mini-IOC 证明你懂容器原理。简历要"一句话 + 三技术点 + 一量化"，自述要按 15 分钟切段。</p>
+      <p class="anno">串到下周：Spring 的每一个"魔法"，都能在 D5 找到朴素原型。</p>
+    </div>
+  </div>
+
+  <div class="card tip">
+    <h4>一句话把这周说完（面试开场可用）</h4>
+    <p>"JVM 这块我的理解是分三层：<b>空间上</b>知道对象放在哪、为什么 32G 是个坎；<b>时间上</b>知道对象什么时候被回收、G1 怎么用 Region 换低延迟；<b>故障上</b>能按固定动作定位 CPU、内存、死锁三类问题。为了确认自己真懂容器，我还手写了一个 100 行的 IoC，把扫描、注入、代理都跑通了。"</p>
+  </div>
+</section>
+
+<section id="s2">
+  <p class="kicker">02 / CHECKLIST</p>
+  <h2>能力<em>自检表</em></h2>
+  <p class="lead">标准不是"看过"，而是<b>能讲清、能手画、能跑通</b>。每条给自己打一个：✅ 能脱稿讲 / ⚠️ 要翻笔记 / ❌ 讲不出来。</p>
+
+  <table>
+    <tr><th style="width:44px">#</th><th>能力项</th><th style="width:150px">判定标准</th><th style="width:80px">自评</th></tr>
+    <tr><td>01</td><td>能画出 JVM 运行时内存区域图，标出哪些线程私有、哪些可能 OOM</td><td>手画，不看资料</td><td class="mid">☐</td></tr>
+    <tr><td>02</td><td>能讲清对象内存布局（对象头 / 实例数据 / 对齐填充）与压缩指针</td><td>能解释"堆别超 32G"</td><td class="mid">☐</td></tr>
+    <tr><td>03</td><td>能默写 GC Roots 的至少 5 类来源</td><td>脱稿列举</td><td class="mid">☐</td></tr>
+    <tr><td>04</td><td>能说清四种引用的回收时机，并各举一个 JDK 里的真实用例</td><td>含 ThreadLocalMap</td><td class="mid">☐</td></tr>
+    <tr><td>05</td><td>能手画 G1 的 Region 布局与 Young GC / Mixed GC 流程</td><td>含 Humongous</td><td class="mid">☐</td></tr>
+    <tr><td>06</td><td>能讲清类加载五个阶段，并说出"准备阶段赋零值"与"初始化执行 clinit"的区别</td><td>能举被动引用反例</td><td class="mid">☐</td></tr>
+    <tr><td>07</td><td>能讲清双亲委派，并说出三种打破方式及各自场景</td><td>含 Tomcat / SPI</td><td class="mid">☐</td></tr>
+    <tr><td>08</td><td>能解释 TCCL 为什么存在，JDBC 为什么必须用它</td><td>能说清因果</td><td class="mid">☐</td></tr>
+    <tr><td>09</td><td>能不看资料写出 CPU 100% 的五步命令链</td><td>含 printf 转 hex</td><td class="mid">☐</td></tr>
+    <tr><td>10</td><td>能说清泄漏与溢出的区别，并给出 jstat 的三个泄漏判据</td><td>OU / FGC / 不回落</td><td class="mid">☐</td></tr>
+    <tr><td>11</td><td>能写出必现死锁代码，并说出四条件对应的打破手段</td><td>至少两条工程手段</td><td class="mid">☐</td></tr>
+    <tr><td>12</td><td>能说出 Arthas 五个常用命令及各自适用场景</td><td>trace / watch 分清</td><td class="mid">☐</td></tr>
+    <tr><td>13</td><td>能讲清 mini-IOC 四步流程，并说出与 Spring 的三处差距</td><td>含代理顺序</td><td class="mid">☐</td></tr>
+    <tr><td>14</td><td>能用五段式讲完一个真实排障案例（含止血与预防）</td><td>3 分钟内讲完</td><td class="mid">☐</td></tr>
+    <tr><td>15</td><td>两个项目都能现场跑起来，代码能说清每一行为什么这么写</td><td>不照读代码</td><td class="mid">☐</td></tr>
+  </table>
+
+  <div class="card warn">
+    <h4>判定规则</h4>
+    <div class="kv"><b>≥ 12 ✅</b><span>本周过关，直接进 W09</span></div>
+    <div class="kv"><b>8–11 ✅</b><span>把 ⚠️ 的条目对应回 D1–D6 重读该节，再做一遍自测</span></div>
+    <div class="kv"><b>&lt; 8 ✅</b><span>别急着往下走。JVM 是 Spring 和调优的地基，这里漏了后面会反复卡</span></div>
+  </div>
+</section>
+
+<section id="s3">
+  <p class="kicker">03 / SELF CHECK</p>
+  <h2>快问<em>快答</em></h2>
+  <p class="lead">12 道本周高频题，答不上来的直接回对应那天。判断标准：<b>能不能在 40 秒内说出核心结论 + 一个细节</b>。</p>
+
+  <details><summary>堆内存为什么要分新生代和老年代？</summary><p>基于"绝大多数对象朝生夕死"的分代假设。新生代用复制算法（存活少，复制成本低），老年代用标记-整理/标记-清除（存活多，复制不划算）。分代让每种算法用在它最擅长的地方。</p></details>
+  <details><summary>为什么建议堆大小不要超过 32G？</summary><p>开启压缩指针（CompressedOops）后对象引用占 4 字节，可寻址范围是 2^32 字节即 4G 个地址，按 8 字节对齐后最大堆约 32G。超过后压缩指针失效，引用变 8 字节，对象变大、缓存命中率下降，实际可用内存反而可能变少。</p></details>
+  <details><summary>Minor GC、Major GC、Full GC 有什么区别？</summary><p>Minor/Young GC 只回收年轻代，最频繁、停顿最短；Major/Old GC 针对老年代（G1 里叫 Mixed GC，会顺带回收部分年轻代）；Full GC 回收整个堆 + 元空间，通常伴随 STW，代价最大。注意不同收集器、不同资料对 Major/Full 的定义并不统一。</p></details>
+  <details><summary>什么时候对象会进入老年代？</summary><p>① 年龄达到 <code>-XX:MaxTenuringThreshold</code>（默认 15，动态年龄判定可能提前晋升）；② 大对象直接进老年代（<code>PretenureSizeThreshold</code>，G1 是 Humongous Region）；③ Survivor 中同龄对象总和超过一半，年龄≥该值的直接晋升；④ 空间分配担保失败。</p></details>
+  <details><summary>G1 相比 CMS 好在哪？</summary><p>①  Region 化 + 可预测停顿模型（按回收收益排序，只回收部分 Region）；② 标记-整理为主，不产生大量碎片，避免 CMS 的 Concurrent Mode Failure；③ 可管理超大堆且支持字符串去重等优化。CMS 在 JDK 14 已移除。</p></details>
+  <details><summary>什么是 Stop-The-World？能完全避免吗？</summary><p>GC 时需要保证对象引用关系不再变化，必须暂停所有应用线程。不能完全避免，只能缩短：G1 靠分区增量回收控制单次停顿，ZGC/Shenandoah 用染色指针 + 读屏障把停顿压到毫秒级且与堆大小基本无关。</p></details>
+  <details><summary>JDK 8 为什么用元空间替换永久代？</summary><p>永久代在堆内，大小难估、易 OOM，且与 GC 分代实现耦合。元空间改用本地内存，默认不设上限（受物理内存限制），类元数据随类卸载回收；同时为 JRockit 合并、为动态语言支持铺路。</p></details>
+  <details><summary>一个类被加载后，什么情况下会被卸载？</summary><p>条件很苛刻：该类的所有实例都不可达、对应的 Class 对象不可达、加载它的 ClassLoader 也不可达。所以自定义 ClassLoader 泄漏（如热部署、动态代理生成类）会导致元空间只增不减。</p></details>
+  <details><summary>为什么 ThreadLocal 会内存泄漏？怎么避免？</summary><p>ThreadLocalMap 的 key 是弱引用（ThreadLocal 被回收后 key 变 null），但 value 是强引用，且 Map 挂在 Thread 上——线程池里线程长期存活，value 就一直被拴住。避免：用完必须 <code>remove()</code>，尤其在 finally 里。</p></details>
+  <details><summary>线上 Full GC 频繁，你的处理顺序是什么？</summary><p>① 先确认是不是真的 Full GC（jstat / GC 日志，别把 Mixed GC 当 Full）；② 看回收后老年代是否下降，不降 → 按泄漏排查（histo → dump → MAT 找 GC Roots）；③ 下降但很快又满 → 看是否有大对象/缓存无上限/堆太小；④ 最后才谈调参（增大堆、调 G1 参数），并加监控告警。</p></details>
+  <details><summary>jstack、jmap、jstat 分别在什么场景用？</summary><p>jstack 看线程在干什么（CPU 高、卡死、死锁）；jmap 看堆里有什么（对象直方图、堆快照）；jstat 看 GC 与各区占用随时间的变化趋势（几乎无开销，可长期开着）。三个恰好对应"线程 / 对象 / 趋势"三个维度。</p></details>
+  <details><summary>为什么说 AOP 在同类内部调用时失效？</summary><p>AOP 增强织入在代理对象的方法入口，<code>this.methodB()</code> 走的是原始对象引用而非代理，所以不经过通知链。解决：注入自身代理、<code>AopContext.currentProxy()</code>、或把方法拆到另一个 Bean 里。</p></details>
+
+  <div class="card tip" style="margin-top:26px">
+    <h4>W08 完成标准</h4>
+    <ul>
+      <li>自检表 15 条中至少 12 条能打 ✅（脱稿讲清）</li>
+      <li>能不看笔记画出"内存区域 → GC → 类加载 → 排障 → 容器"这条链，并说出每环之间的联系</li>
+      <li>两个项目都能现场运行，且能解释任意一行代码的意图</li>
+      <li>12 道快问快答中至少 10 道能在 40 秒内给出"结论 + 细节"</li>
+      <li>能说出本周自己最大的一个认知修正（例如"以为 OOM 就是内存不够"）</li>
+    </ul>
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">全中 → W08 结课，进 W09（Spring）。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <p class="kicker">04 / NEXT</p>
+  <h2>下周预告：<em>W09 Spring</em></h2>
+  <p class="lead">下周开始，本周的每一块地基都会立刻派上用场：Bean 的创建顺序对应 D5 的四步，元空间对应 D3，事务失效的排查对应 D4 的思路。</p>
+
+  <table>
+    <tr><th style="width:70px">Day</th><th>主题</th><th>会用到本周的哪块</th></tr>
+    <tr><td>D1</td><td>Spring 概览与 IoC 容器启动流程（<code>refresh()</code> 十二步）</td><td>D5 的四步骨架</td></tr>
+    <tr><td>D2</td><td>Bean 生命周期与循环依赖（三级缓存）</td><td>D5 的单例池与注入顺序</td></tr>
+    <tr><td>D3</td><td>AOP 原理与事务失效的七种场景</td><td>D5 的 JDK 代理 / CGLIB</td></tr>
+    <tr><td>D4</td><td>Spring MVC：请求链路、参数绑定、拦截器与过滤器</td><td>D3 的类加载与 TCCL</td></tr>
+    <tr><td>D5</td><td>Spring Boot 自动配置、条件装配与 starter 原理</td><td>D3 的 SPI 思想</td></tr>
+    <tr><td>D6</td><td>MyBatis 集成、事务传播行为与连接池</td><td>D4 的排障方法（连接泄漏）</td></tr>
+    <tr><td>D7</td><td>周复盘 + Spring 高频面试题</td><td>全周串联</td></tr>
+  </table>
+
+  <div class="card warn">
+    <h4>下周最容易出现的"假懂"</h4>
+    <p><b>把"知道注解名字"当成"懂原理"。</b>典型表现：能背出 <code class="i">@Transactional</code> 失效的七种场景，但被问"事务的代理对象是在 Bean 生命周期的哪一步生成的、为什么 <code class="i">this</code> 调用不走代理"就答不上来——因为这需要你真的理解 D5 那四步的顺序。</p>
+    <p>再比如：能说出"三级缓存解决循环依赖"，但画不出 <code class="i">singletonObjects</code> / <code class="i">earlySingletonObjects</code> / <code class="i">singletonFactories</code> 三者分别在什么时机被读写，也解释不了"为什么需要第三级而不是两级"。</p>
+    <p style="margin-bottom:0"><b>自查方法</b>：每个 Spring 特性都问自己一句"如果让我用 100 行实现它，我会在哪一步插入？"——答得出来才算懂。</p>
+  </div>
+
+  <div class="card">
+    <h4>本周的一句话总结</h4>
+    <p style="margin-bottom:0">JVM 不是背出来的，是<b>从"对象放在哪"一路推到"线上怎么查"</b>推出来的。下周的 Spring 也一样：不要背 <code class="i">refresh()</code> 的十二个方法名，去问"它为什么必须按这个顺序"。</p>
+  </div>
+</section>
+
+<footer>W08 · D7 · 周复盘　|　本页离线可用，直接双击打开</footer>
+</main>
+
+<script>
+const bar=document.getElementById('bar');
+addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(scrollY/Math.max(1,h)*100)+'%';},{passive:true});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.06});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-stepper]').forEach(root=>{
+  const stage=root.querySelector('.stage');
+  const items=[...stage.querySelectorAll('[data-step]')];
+  if(!items.length)return;
+  const max=Math.max(...items.map(i=>+i.dataset.step));
+  const idxEl=root.querySelector('.idx');
+  const bP=root.querySelector('[data-act="prev"]'),bN=root.querySelector('[data-act="next"]'),
+        bL=root.querySelector('[data-act="play"]'),bR=root.querySelector('[data-act="reset"]');
+  let cur=0,timer=null;
+  function render(){items.forEach(el=>el.classList.toggle('on',+el.dataset.step<=cur));
+    idxEl.textContent=cur+' / '+max;bP.disabled=cur===0;bN.disabled=cur===max;if(cur===max)stop();}
+  function go(n){cur=Math.max(0,Math.min(max,n));render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}bL.textContent='▶ 播放';}
+  function play(){if(timer){stop();return;}if(cur>=max)cur=0;bL.textContent='❚❚ 暂停';
+    timer=setInterval(()=>{if(cur>=max){stop();return;}go(cur+1);},1600);go(cur+1);}
+  bP.onclick=()=>{stop();go(cur-1);};bN.onclick=()=>{stop();go(cur+1);};
+  bL.onclick=play;bR.onclick=()=>{stop();go(0);};render();
+});
+</script>
+</body>
+</html>

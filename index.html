@@ -206,8 +206,116 @@ footer{margin-top:44px;text-align:center;color:var(--faint);font-size:11.5px;fon
         <div class="ddesc">W06 总览与进度</div>
       </a>
     </div>
+  </div>
 
-    <div class="todo">WEEK 07–11 · 待补充（并发 / JVM / Spring / 数据层 / 分布式）</div>
+  <div class="week" style="margin-top:18px">
+    <div class="wk-head">
+      <span class="wk-badge" style="background:linear-gradient(140deg,#f43f5e,#fda4af)">WEEK 07</span>
+      <span class="wk-info">
+        <b>Java 并发编程</b>
+        <span>7 天 · 21 个任务 · 约 17.5 小时 · 整条线最难、也最能拉开差距的一周</span>
+      </span>
+      <span class="wk-prog">7 / 7 完成</span>
+    </div>
+
+    <div class="days">
+      <a class="day" href="w07-d01-thread-basics.html">
+        <div class="dnum">DAY 01</div>
+        <div class="dtitle">线程基础</div>
+        <div class="ddesc">六状态 · 四种创建方式 · interrupt 协作中断 · join 与守护线程 · 分段下载器</div>
+      </a>
+      <a class="day" href="w07-d02-jmm-volatile.html">
+        <div class="dnum">DAY 02</div>
+        <div class="dtitle">JMM 与 volatile</div>
+        <div class="ddesc">主内存/工作内存 · 三大特性 · 指令重排 · happens-before · DCL 单例</div>
+      </a>
+      <a class="day" href="w07-d03-synchronized-aqs.html">
+        <div class="dnum">DAY 03</div>
+        <div class="dtitle">synchronized 与 AQS</div>
+        <div class="ddesc">Mark Word · 锁升级 · Monitor · AQS 队列 · ReentrantLock · Condition</div>
+      </a>
+      <a class="day" href="w07-d04-threadpool.html">
+        <div class="dnum">DAY 04</div>
+        <div class="dtitle">线程池与 CompletableFuture</div>
+        <div class="ddesc">七大参数 · 执行流程 · 拒绝策略 · 线程数估算 · 优雅关闭 · 异步编排</div>
+      </a>
+      <a class="day" href="w07-d05-cas-concurrent.html">
+        <div class="dnum">DAY 05</div>
+        <div class="dtitle">CAS、原子类与并发容器</div>
+        <div class="ddesc">CAS 三大问题 · LongAdder 分段 · 伪共享 · BlockingQueue · COW</div>
+      </a>
+      <a class="day" href="w07-d06-threadlocal.html">
+        <div class="dnum">DAY 06</div>
+        <div class="dtitle">ThreadLocal 与并发复盘</div>
+        <div class="ddesc">ThreadLocalMap · 弱引用泄漏 · 线程池透传 · 并发排查思路</div>
+      </a>
+      <a class="day" href="w07-d07-review.html">
+        <div class="dnum">DAY 07</div>
+        <div class="dtitle">周复盘</div>
+        <div class="ddesc">六天串联 · 自检表 · 快问快答</div>
+      </a>
+      <a class="day" href="w07-index.html">
+        <div class="dnum">OVERVIEW</div>
+        <div class="dtitle">本周索引</div>
+        <div class="ddesc">W07 总览与进度</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="week" style="margin-top:18px">
+    <div class="wk-head">
+      <span class="wk-badge" style="background:linear-gradient(140deg,#818cf8,#c7d2fe)">WEEK 08</span>
+      <span class="wk-info">
+        <b>JVM 与性能排查</b>
+        <span>7 天 · 21 个任务 · 约 17.5 小时 · 理解内存、GC、类加载，能用工具定位线上问题</span>
+      </span>
+      <span class="wk-prog">7 / 7 完成</span>
+    </div>
+
+    <div class="days">
+      <a class="day" href="w08-d01-runtime-data-area.html">
+        <div class="dnum">DAY 01</div>
+        <div class="dtitle">运行时数据区</div>
+        <div class="ddesc">五大区域 · 栈帧 · 堆与新生代 · 对象布局 · 元空间 · 五种 OOM</div>
+      </a>
+      <a class="day" href="w08-d02-gc.html">
+        <div class="dnum">DAY 02</div>
+        <div class="dtitle">垃圾回收</div>
+        <div class="ddesc">GC Roots · 四种引用 · 对象晋升 · 收集器演进 · G1 · GC 日志</div>
+      </a>
+      <a class="day" href="w08-d03-classloading.html">
+        <div class="dnum">DAY 03</div>
+        <div class="dtitle">类加载机制</div>
+        <div class="ddesc">五阶段 · 双亲委派 · 打破委派 · TCCL · 自定义 ClassLoader</div>
+      </a>
+      <a class="day" href="w08-d04-troubleshooting.html">
+        <div class="dnum">DAY 04</div>
+        <div class="dtitle">线上问题排查</div>
+        <div class="ddesc">CPU 100% · 内存泄漏 · 死锁 · 工具矩阵 · Arthas · 排查报告</div>
+      </a>
+      <a class="day" href="w08-d05-mini-ioc.html">
+        <div class="dnum">DAY 05</div>
+        <div class="dtitle">手写 mini-IOC</div>
+        <div class="ddesc">自定义注解 · 扫描实例化 · 反射注入 · 代理增强 · 与 Spring 映射</div>
+      </a>
+      <a class="day" href="w08-d06-project-interview.html">
+        <div class="dnum">DAY 06</div>
+        <div class="dtitle">周项目与模拟面试</div>
+        <div class="ddesc">JVM 监控工具 · mini-IOC 交付 · 简历写法 · 15 道模拟题</div>
+      </a>
+      <a class="day" href="w08-d07-review.html">
+        <div class="dnum">DAY 07</div>
+        <div class="dtitle">周复盘</div>
+        <div class="ddesc">六天串联 · 自检表 · 快问快答</div>
+      </a>
+      <a class="day" href="w08-index.html">
+        <div class="dnum">OVERVIEW</div>
+        <div class="dtitle">本周索引</div>
+        <div class="ddesc">W08 总览与进度</div>
+      </a>
+    </div>
+
+    <div class="todo">WEEK 09–11 · 待补充（Spring / 数据层 / 分布式）</div>
   </div>
 
   <div class="note">

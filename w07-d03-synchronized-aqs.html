@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W07 · D3 · synchronized 与 AQS</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1728;--panel2:#101c31;--line:rgba(151,171,209,.15);--line2:rgba(151,171,209,.28);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#a78bfa;--c2:#c4b5fd;--green:#3ddc97;--cyan:#22d3ee;--violet:#a78bfa;--rose:#fb7185;--amber:#f59e0b;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(167,139,250,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(34,211,238,.07),transparent 62%);background-attachment:fixed}
+a{color:inherit}::selection{background:var(--c);color:#1a0308}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--c),var(--violet));box-shadow:0 0 14px rgba(167,139,250,.7)}
+nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:10px clamp(14px,3vw,40px);backdrop-filter:blur(18px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--c);font-weight:700;white-space:nowrap;margin-right:10px}
+nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(14px,3vw,40px) 90px}
+section{padding:52px 0 8px;opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+section.in{opacity:1;transform:none}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 8px}
+h2{font-size:clamp(23px,2.4vw,31px);margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h2 em{font-style:normal;color:var(--c)}
+.lead{color:var(--muted);margin:0 0 22px;max-width:780px;font-size:14.5px}
+h3{font-size:17px;margin:30px 0 10px;color:var(--text)}
+h3::before{content:"";display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:-1px}
+p{margin:10px 0;color:var(--text2)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}li{margin:5px 0}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(167,139,250,.13);color:var(--c2);padding:1px 6px;border-radius:5px;border:1px solid rgba(167,139,250,.2)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.card.soft{background:rgba(255,255,255,.022)}
+.card.warn{border-color:rgba(251,113,133,.3);background:linear-gradient(160deg,rgba(251,113,133,.09),transparent)}
+.card.tip{border-color:rgba(61,220,151,.28);background:linear-gradient(160deg,rgba(61,220,151,.08),transparent)}
+.card h4{margin:0 0 8px;font-size:14.5px;color:var(--text)}
+pre{background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0;color:#c9d6ee}
+.k{color:#ff9ec7}.t{color:#7dd3fc}.s{color:#a5e887}.c{color:#5d6a83;font-style:italic}.n{color:#ffb454}.m{color:#c4b5fd}
+.anno{display:inline-block;color:var(--faint);font-size:11.5px}
+header.hero{padding:60px 0 20px}
+.hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--c),var(--c2) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--muted)}
+.pill b{color:var(--c);font-weight:700}
+.stepper{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.stage{padding:24px 20px;min-height:140px;position:relative}
+.ctrl{display:flex;gap:8px;align-items:center;padding:10px 15px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl .idx{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+[data-step]{display:none}
+[data-step].on{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.node{border:1px solid var(--line2);border-radius:9px;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:11.5px;transition:.35s;text-align:center;line-height:1.5}
+.node b{display:block;color:var(--c);font-size:11px}
+.node small{color:var(--faint);font-size:10px}
+.node.on{border-color:var(--c);box-shadow:0 0 20px rgba(167,139,250,.22)}
+.node.ok{border-color:var(--green);background:rgba(61,220,151,.1)}
+.node.bad{border-color:var(--rose);background:rgba(251,113,133,.12)}
+.arw{color:var(--faint);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:rgba(255,255,255,.04);color:var(--text);font-weight:600;font-size:12.5px}
+td{color:var(--text2)}
+td code{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.ok{color:var(--green)}.no{color:var(--rose)}.mid{color:var(--amber)}
+details{border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin:9px 0;background:rgba(255,255,255,.022)}
+details[open]{border-color:rgba(167,139,250,.38);background:rgba(167,139,250,.06)}
+summary{cursor:pointer;font-size:14px;color:var(--text2);list-style:none;display:flex;gap:10px;align-items:flex-start}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--c);color:var(--c);font-size:11px;display:grid;place-items:center;font-family:var(--mono);margin-top:3px}
+details p{padding-left:29px;margin:8px 0 2px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}
+.kv b{color:var(--c2);font-family:var(--mono);font-size:12.5px;flex:0 0 auto;min-width:90px}
+.kv span{font-size:13.5px;color:var(--text2)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:56px 0 20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <span class="brand">W07 · D3</span>
+  <a href="#s1">对象头</a><a href="#s2">锁升级</a><a href="#s3">Monitor</a>
+  <a href="#s4">AQS</a><a href="#s5">Lock 对比</a><a href="#s6">Condition</a><a href="#s7">自测</a>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="kicker">JAVA 后端 · WEEK 07 · DAY 03</p>
+  <h1>synchronized 与<em>AQS</em></h1>
+  <p class="lead">D2 解决了"看不看得见"，D3 解决"谁能进"。这一页要能从<b>对象头 64 bit</b>一路讲到 <b>CLH 队列的 park/unpark</b>——JVM 里单个关键字和 JDK 里一整套框架，最终干的是同一件事。</p>
+  <div class="meta">
+    <span class="pill">W07 · D3</span><span class="pill">预计 <b>3.5 h</b></span><span class="pill">产出：<b>Condition 有界阻塞队列</b></span>
+  </div>
+</header>
+
+<section id="s1">
+  <p class="kicker">01 / OBJECT HEADER</p>
+  <h2>对象头与 <em>Mark Word</em></h2>
+  <p class="lead">synchronized 的锁状态不存放在任何"锁对象"里，而是直接复用<b>对象头里的 Mark Word</b>。理解这一点，锁升级才讲得通。</p>
+
+  <div class="card">
+    <h4>64 位 JVM 的对象布局</h4>
+    <div class="kv"><b>Mark Word</b><span>8 字节（64 bit），存 hashCode、GC 分代年龄、锁标志位、偏向线程 ID</span></div>
+    <div class="kv"><b>Klass Pointer</b><span>4 字节（默认开启压缩指针 <code class="i">-XX:+UseCompressedOops</code>），指向方法区的类元数据</span></div>
+    <div class="kv"><b>实例数据</b><span>字段按类型宽度排列，HotSpot 会做字段重排以减少 padding</span></div>
+    <div class="kv"><b>对齐填充</b><span>对象总大小必须是 8 字节的整数倍，不足补齐</span></div>
+    <p class="anno">所以一个 <code class="i">new Object()</code> 在 64 位压缩指针下占 16 字节：8 + 4 + 4（padding）。数组对象还要多 4 字节存 length。</p>
+  </div>
+
+  <h3>5 种锁状态的 Mark Word 结构</h3>
+  <table>
+    <tr><th>锁状态</th><th>2 bit 标志</th><th>其余 62 bit 存什么</th><th>典型场景</th></tr>
+    <tr><td>无锁</td><td><code>01</code></td><td>25 bit 未使用 + 31 bit hashCode + 4 bit 分代年龄 + 1 bit 偏向位(0) + 1 bit 保留</td><td>刚 new 出来，没有线程进入</td></tr>
+    <tr><td>偏向锁</td><td><code>01</code></td><td>54 bit 线程 ID + 2 bit epoch + 1 bit 未用 + 4 bit 年龄 + 1 bit 偏向位(1)</td><td>始终同一个线程进入</td></tr>
+    <tr><td>轻量级锁</td><td><code>00</code></td><td>62 bit 指向<b>栈帧中 Lock Record</b> 的指针</td><td>两个线程交替进入，竞争不激烈</td></tr>
+    <tr><td>重量级锁</td><td><code>10</code></td><td>62 bit 指向<b>堆中 ObjectMonitor</b> 的指针</td><td>多线程同时竞争</td></tr>
+    <tr><td>GC 标记</td><td><code>11</code></td><td>空（该对象待回收）</td><td>GC 期间，不算锁</td></tr>
+  </table>
+
+  <div class="card warn">
+    <h4>三个高频坑</h4>
+    <div class="kv"><b>标志位相同</b><span>无锁和偏向锁的 2 bit 都是 <code class="i">01</code>，靠第 3 个 bit（偏向位）区分，别只看后两位</span></div>
+    <div class="kv"><b>hashCode 会打架</b><span>一旦调用过 <code class="i">identityHashCode()</code>，偏向锁就无法建立（Mark Word 没地方存线程 ID 了），会直接走轻量级锁</span></div>
+    <div class="kv"><b>JDK 15 起默认关闭</b><span>JEP 374 把偏向锁标记为废弃并默认禁用（<code class="i">-XX:-UseBiasedLocking</code> 成默认），因为撤销要 STW，收益不抵成本。面试若答"现在默认无偏向锁"是加分项</span></div>
+  </div>
+
+  <pre><span class="c">// 用 JOL 直接看对象头（面试可以提，体现动手能力）</span>
+<span class="t">System</span>.out.println(<span class="t">ClassLayout</span>.<span class="m">parseInstance</span>(<span class="k">new</span> <span class="t">Object</span>()).<span class="m">toPrintable</span>());
+
+<span class="c">// java.lang.Object object internals:</span>
+<span class="c">//  OFF  SZ   TYPE DESCRIPTION               VALUE</span>
+<span class="c">//    0   8        (object header: mark)     0x0000000000000001 (non-biasable; age: 0)</span>
+<span class="c">//    8   4        (object header: class)    0xf80001e5</span>
+<span class="c">//   12   4        (object alignment gap)</span>
+<span class="c">// Instance size: 16 bytes</span></pre>
+</section>
+
+<section id="s2">
+  <p class="kicker">02 / LOCK INFLATION</p>
+  <h2>锁升级：<em>四级台阶</em></h2>
+  <p class="lead">锁升级的本质是"用更贵的机制换更强的互斥能力"。核心原则：<b>只能升，不能降</b>。</p>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① 无锁 → 偏向锁：一次 CAS 换永远免费</b></p>
+        <div class="chain">
+          <div class="node">无锁<small>mark=hash|01</small></div><span class="arw">第一个线程 CAS →</span>
+          <div class="node on">偏向锁<small>mark=ThreadID|01</small></div>
+        </div>
+        <p>第一个进入同步块的线程，用一次 CAS 把自己的<b>线程 ID 写进 Mark Word</b>，同时把偏向位置 1。</p>
+        <div class="kv"><b>触发条件</b><span>只有一个线程访问，且没调用过 <code class="i">hashCode()</code></span></div>
+        <div class="kv"><b>后续开销</b><span>同一线程再进来，只需比较 Mark Word 里的线程 ID 是否等于自己，<b>零 CAS、零原子指令</b></span></div>
+        <div class="kv"><b>适用</b><span>绝大多数场景其实是"同一个线程反复进出"，比如单线程循环里的 <code class="i">Collections.synchronizedList</code></span></div>
+        <p class="anno">偏向锁的假设是：锁不仅不存在多线程竞争，而且总是由同一线程获得。这是一个"乐观到极致"的假设。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② 偏向锁撤销：出现第二个线程</b></p>
+        <p>只要另一个线程尝试获取，偏向模式就破产了。撤销<b>不能随便做</b>，因为要修改正在运行的线程的栈，必须等到<b>安全点（safepoint）</b>，让目标线程停下来。</p>
+        <div class="kv"><b>撤销代价</b><span>STW + 遍历栈帧，比一次 CAS 贵几个数量级</span></div>
+        <div class="kv"><b>批量重偏向</b><span>一个类的对象撤销超过 <b>20 次</b>，JVM 认为"这个类不适合偏向"，批量把剩余对象的偏向改到新线程</span></div>
+        <div class="kv"><b>批量撤销</b><span>超过 <b>40 次</b>，直接禁用该类的偏向锁，以后新建对象都是无锁状态</span></div>
+        <p class="anno">这就是"偏向锁在竞争激烈时反而拖慢系统"的原因：撤销带来的 STW 会放大延迟毛刺。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ 轻量级锁：栈帧里的 Lock Record + CAS 自旋</b></p>
+        <p>撤销偏向后，线程在自己的栈帧里开辟一块 <b>Lock Record</b>（锁记录），把对象头的 Mark Word <b>复制</b>进去（叫 Displaced Mark Word），然后 CAS 让对象头指向这个 Lock Record。</p>
+        <pre style="margin:8px 0 0"><span class="c">// 加锁（hotspot 的 fast_lock 路径，简化）</span>
+lock_record.displaced_header = mark_word;     <span class="c">// 复制</span>
+<span class="k">if</span> (CAS(&amp;mark_word, lock_record)) { 成功 }     <span class="c">// 对象头指向栈</span>
+<span class="k">else</span> { 自旋重试 → 仍失败则膨胀为重量级锁 }</pre>
+        <div class="kv"><b>触发条件</b><span>两个线程交替执行（有时间差，不是同时）</span></div>
+        <div class="kv"><b>开销</b><span>一次 CAS + 若干次自旋。<b>自旋在用户态</b>，不涉及内核，比阻塞唤醒便宜</span></div>
+        <div class="kv"><b>自适应自旋</b><span>JDK 6 后自旋次数不固定：上次在这把锁上自旋成功过，就允许转更多圈</span></div>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ 重量级锁：膨胀成 ObjectMonitor</b></p>
+        <div class="chain">
+          <div class="node">轻量级<small>mark=栈指针</small></div><span class="arw">CAS 失败 / 自旋耗尽 →</span>
+          <div class="node bad">重量级<small>mark=Monitor*</small></div><span class="arw">→</span>
+          <div class="node">EntryList 阻塞</div>
+        </div>
+        <p>膨胀后，Mark Word 指向堆里的 <code class="i">ObjectMonitor</code>。没抢到锁的线程不再自旋，而是被 <code class="i">park()</code> 挂起，进入内核态等待唤醒。</p>
+        <div class="kv"><b>触发条件</b><span>自旋超过阈值仍拿不到锁，或有多个线程同时竞争</span></div>
+        <div class="kv"><b>开销</b><span>用户态↔内核态切换，一次约 <b>1~10 微秒</b>，是轻量级锁的几十倍</span></div>
+        <div class="kv"><b>为什么还用它</b><span>自旋会空烧 CPU。竞争激烈时，<b>让出 CPU 给持锁线程</b>才是最优解</span></div>
+      </div>
+      <div data-step="5">
+        <p style="margin-top:0"><b>⑤ 为什么不能降级</b></p>
+        <p>面试常追问："重量级锁释放后，能不能退回轻量级或偏向锁？" 答案是<b>不能（HotSpot 的实现选择）</b>。</p>
+        <div class="kv"><b>① 成本</b><span>降级需要判断"以后还会不会竞争"，这本身就要 STW 检查，代价高于收益</span></div>
+        <div class="kv"><b>② 语义</b><span>锁升级是"基于历史竞争的预测"。既然已经竞争过，再假设不竞争就是自欺欺人</span></div>
+        <div class="kv"><b>③ 例外</b><span>只有偏向锁会被<b>撤销</b>（不是降级），且发生在 safepoint；轻量级/重量级之间是单向的</span></div>
+        <p class="anno">所以"锁升级不可逆"准确说法是：偏向→轻量→重量单向；偏向锁可被撤销回无锁（但对象通常已不适合再偏向）。</p>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 5</span></div>
+  </div>
+
+  <table>
+    <tr><th>状态</th><th>互斥手段</th><th>竞争时行为</th><th>相对开销</th></tr>
+    <tr><td>偏向锁</td><td>比较线程 ID</td><td>撤销（STW）</td><td class="ok">最低（≈0）</td></tr>
+    <tr><td>轻量级锁</td><td>CAS + 自旋</td><td>自旋等待，不阻塞</td><td class="ok">低（一次 CAS）</td></tr>
+    <tr><td>重量级锁</td><td>Monitor + park</td><td>挂起，让出 CPU</td><td class="no">高（内核切换）</td></tr>
+  </table>
+</section>
+
+<section id="s3">
+  <p class="kicker">03 / MONITOR</p>
+  <h2>ObjectMonitor <em>内部结构</em></h2>
+  <p class="lead">重量级锁的实体是 C++ 写的 <code class="i">ObjectMonitor</code>（<code class="i">hotspot/share/runtime/objectMonitor.hpp</code>），它的字段能解释 wait/notify 的全部行为。</p>
+
+  <pre><span class="k">class</span> <span class="t">ObjectMonitor</span> : <span class="k">public</span> <span class="t">Monitor</span> {
+  <span class="t">ObjectWaiter</span>* _cxq;          <span class="c">// 竞争队列：新来的线程先 CAS 挂这里（单向栈）</span>
+  <span class="t">ObjectWaiter</span>* volatile _entryList;  <span class="c">// 阻塞队列：等锁的线程，被唤醒后从这里取</span>
+  <span class="t">ObjectWaiter</span>* volatile _waitSet;    <span class="c">// 等待集：调用 wait() 的线程挂这里</span>
+  <span class="k">volatile int</span>  _count;        <span class="c">// 等待线程数估算</span>
+  <span class="k">volatile int</span>  _waiters;      <span class="c">// wait 的线程数</span>
+  <span class="k">volatile int</span>  _recursions;   <span class="c">// ★ 重入次数</span>
+  <span class="t">Thread</span>* volatile _owner;     <span class="c">// ★ 当前持锁线程</span>
+  <span class="k">volatile int</span>  _succ;         <span class="c">// 假定继承人（减少惊群）</span>
+  <span class="t">ObjectMonitor</span>* _next;       <span class="c">// 空闲 monitor 链表</span>
+};</pre>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>EntryList vs WaitSet</h4>
+      <div class="kv"><b>EntryList</b><span>想拿锁但没拿到的线程（BLOCKED）。锁一释放，它们被唤醒去竞争</span></div>
+      <div class="kv"><b>WaitSet</b><span>主动调用 <code class="i">wait()</code> 的线程（WAITING）。只有 <code class="i">notify()</code> 能把它们移出来</span></div>
+      <div class="kv"><b>cxq</b><span>新到达线程的快速入口，减少 _entryList 的锁争用</span></div>
+      <p class="anno">所以 wait/notify 是<b>线程间协作</b>，而锁竞争是<b>线程间互斥</b>，两套队列。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>重入怎么实现</h4>
+      <p>持锁线程再次进入，发现 <code class="i">_owner == self</code>，直接 <code class="i">_recursions++</code>，不做任何 CAS。退出时递减，减到 0 才真正释放并唤醒后继。</p>
+      <pre style="margin:8px 0 0"><span class="k">synchronized</span> (lock) {
+    <span class="m">a</span>();   <span class="c">// 内部又 synchronized(lock)</span>
+}         <span class="c">// _recursions: 1 → 2 → 1 → 0 释放</span></pre>
+    </div>
+  </div>
+
+  <div class="card warn">
+    <h4>为什么 wait/notify 必须写在 synchronized 块里</h4>
+    <p>直接原因：<code class="i">wait()</code> / <code class="i">notify()</code> 要操作 <code class="i">ObjectMonitor</code> 的 <code class="i">_waitSet</code>，而<b>只有持有 monitor 的线程（owner）才有权操作</b>。否则 JVM 直接抛：</p>
+    <pre style="margin:8px 0 0"><span class="t">java.lang.IllegalMonitorStateException</span>: current thread is not owner</pre>
+    <div class="kv"><b>深层原因</b><span>wait 要"释放锁 + 挂起"作为一个<b>原子</b>动作。如果允许不持锁调用，释放锁和挂起之间会有窗口，notify 可能在你真正挂起前就发出，导致<b>信号丢失、永久等待</b></span></div>
+    <div class="kv"><b>易错点</b><span><code class="i">wait()</code> 会释放锁，<code class="i">notify()</code> <b>不会</b>释放锁——它只是把线程从 WaitSet 移到 EntryList，要等同步块结束才真正释放</span></div>
+  </div>
+
+  <table>
+    <tr><th>方法</th><th>释放锁</th><th>线程去向</th><th>何时返回</th></tr>
+    <tr><td><code>wait()</code></td><td class="ok">立即释放</td><td>WaitSet</td><td>被 notify 且重新抢到锁</td></tr>
+    <tr><td><code>notify()</code></td><td class="no">不释放</td><td>—</td><td>把 WaitSet 中<b>一个</b>线程移到 EntryList</td></tr>
+    <tr><td><code>notifyAll()</code></td><td class="no">不释放</td><td>—</td><td>全部移到 EntryList，竞争更激烈但不会漏信号</td></tr>
+    <tr><td><code>sleep()</code></td><td class="no">不释放</td><td>原地 TIMED_WAITING</td><td>时间到</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <p class="kicker">04 / AQS</p>
+  <h2>AQS：一个 int 加<em>一条队列</em></h2>
+  <p class="lead">AbstractQueuedSynchronizer 是整个 <code class="i">java.util.concurrent</code> 的地基。它的全部精华可以概括成：<b>一个 volatile int state + 一个 CLH 变体双向队列 + park/unpark</b>。</p>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>state：同步状态</h4>
+      <pre style="margin:8px 0 0"><span class="k">private volatile int</span> state;
+
+<span class="k">protected final boolean</span> <span class="m">compareAndSetState</span>(<span class="k">int</span> e, <span class="k">int</span> u) {
+    <span class="k">return</span> UNSAFE.<span class="m">compareAndSwapInt</span>(<span class="k">this</span>, stateOffset, e, u);
+}</pre>
+      <div class="kv"><b>ReentrantLock</b><span>state=0 空闲；=n 表示重入 n 次</span></div>
+      <div class="kv"><b>Semaphore</b><span>state=可用许可数</span></div>
+      <div class="kv"><b>CountDownLatch</b><span>state=剩余计数</span></div>
+      <div class="kv"><b>ReentrantReadWriteLock</b><span>高 16 位读锁数，低 16 位写锁重入数</span></div>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>Node：队列节点</h4>
+      <pre style="margin:8px 0 0"><span class="k">static final class</span> <span class="t">Node</span> {
+  <span class="k">volatile int</span> waitStatus;  <span class="c">// 状态</span>
+  <span class="k">volatile</span> <span class="t">Node</span> prev, next;   <span class="c">// 双向</span>
+  <span class="k">volatile</span> <span class="t">Thread</span> thread;  <span class="c">// 挂起的线程</span>
+  <span class="t">Node</span> nextWaiter;          <span class="c">// 条件队列用</span>
+}
+
+<span class="c">// waitStatus 四个值</span>
+CANCELLED  =  <span class="n">1</span>;   <span class="c">// 已取消（超时/中断）</span>
+SIGNAL     = <span class="n">-1</span>;   <span class="c">// 后继需要被唤醒</span>
+CONDITION  = <span class="n">-2</span>;   <span class="c">// 在 Condition 队列中</span>
+PROPAGATE  = <span class="n">-3</span>;   <span class="c">// 共享模式传播</span></pre>
+    </div>
+  </div>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① 加锁入口：tryAcquire 一次快速尝试</b></p>
+        <pre style="margin:0"><span class="k">public final void</span> <span class="m">acquire</span>(<span class="k">int</span> arg) {
+    <span class="k">if</span> (!<span class="m">tryAcquire</span>(arg) &amp;&amp;
+        <span class="m">acquireQueued</span>(<span class="m">addWaiter</span>(<span class="t">Node</span>.EXCLUSIVE), arg))
+        <span class="m">selfInterrupt</span>();      <span class="c">// 补上被吞掉的中断标志</span>
+}</pre>
+        <p><code class="i">tryAcquire</code> 是<b>子类实现</b>的模板方法。ReentrantLock 非公平版的逻辑：</p>
+        <pre style="margin:8px 0 0"><span class="k">if</span> (<span class="m">compareAndSetState</span>(<span class="n">0</span>, <span class="n">1</span>)) {          <span class="c">// 直接抢，不排队</span>
+    <span class="m">setExclusiveOwnerThread</span>(current);
+    <span class="k">return true</span>;
+} <span class="k">else if</span> (current == <span class="m">getExclusiveOwnerThread</span>()) {
+    setState(getState() + <span class="n">1</span>);                <span class="c">// 重入</span>
+    <span class="k">return true</span>;
+}
+<span class="k">return false</span>;</pre>
+        <p class="anno">非公平的"不公平"就在这里：新来的线程可以直接插队 CAS，不管队列里有没有人等。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② 失败入队：addWaiter</b></p>
+        <pre style="margin:0"><span class="k">private</span> <span class="t">Node</span> <span class="m">addWaiter</span>(<span class="t">Node</span> mode) {
+    <span class="t">Node</span> node = <span class="k">new</span> <span class="t">Node</span>(<span class="t">Thread</span>.currentThread(), mode);
+    <span class="t">Node</span> pred = tail;
+    <span class="k">if</span> (pred != <span class="k">null</span>) {                     <span class="c">// 快速路径：队列已存在</span>
+        node.prev = pred;
+        <span class="k">if</span> (<span class="m">compareAndSetTail</span>(pred, node)) {
+            pred.next = node;
+            <span class="k">return</span> node;
+        }
+    }
+    <span class="m">enq</span>(node);                              <span class="c">// 慢路径：自旋初始化队列</span>
+    <span class="k">return</span> node;
+}</pre>
+        <div class="chain">
+          <div class="node">head<small>哑节点</small></div><span class="arw">⇄</span>
+          <div class="node">Node A<small>waitStatus=-1</small></div><span class="arw">⇄</span>
+          <div class="node on">Node B<small>新来的</small></div>
+        </div>
+        <p class="anno">head 永远是一个<b>不代表任何线程的哑节点（dummy）</b>，它的 next 才是第一个真正排队的线程。这样出队只需 head = head.next，不用处理空队列特例。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ acquireQueued：自旋两次，然后 park</b></p>
+        <pre style="margin:0"><span class="k">final boolean</span> <span class="m">acquireQueued</span>(<span class="k">final</span> <span class="t">Node</span> node, <span class="k">int</span> arg) {
+    <span class="k">boolean</span> failed = <span class="k">true</span>;
+    <span class="k">try</span> {
+        <span class="k">boolean</span> interrupted = <span class="k">false</span>;
+        <span class="k">for</span> (;;) {
+            <span class="k">final</span> <span class="t">Node</span> p = node.<span class="m">predecessor</span>();
+            <span class="k">if</span> (p == head &amp;&amp; <span class="m">tryAcquire</span>(arg)) {   <span class="c">// 前驱是 head 才有资格抢</span>
+                <span class="m">setHead</span>(node);                    <span class="c">// 出队：自己变成 dummy head</span>
+                p.next = <span class="k">null</span>;
+                failed = <span class="k">false</span>;
+                <span class="k">return</span> interrupted;
+            }
+            <span class="k">if</span> (<span class="m">shouldParkAfterFailedAcquire</span>(p, node) &amp;&amp;
+                <span class="m">parkAndCheckInterrupt</span>())         <span class="c">// ★ 真正阻塞在这</span>
+                interrupted = <span class="k">true</span>;
+        }
+    } <span class="k">finally</span> {
+        <span class="k">if</span> (failed) <span class="m">cancelAcquire</span>(node);          <span class="c">// 异常/中断：标记 CANCELLED</span>
+    }
+}</pre>
+        <p><code class="i">shouldParkAfterFailedAcquire</code> 是关键：第一次返回 false（先把前驱的 waitStatus CAS 改成 SIGNAL），第二次才返回 true 去 park。<b>这样保证"先设信号，再睡觉"，不会丢唤醒</b>。</p>
+        <p class="anno">park 底层是 <code class="i">Unsafe.park()</code> → <code class="i">pthread_cond_wait</code> / <code class="i">futex</code>。它和 wait 不同：park 不需要持有任何锁，且能被 interrupt 唤醒。</p>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ 释放：tryRelease + unparkSuccessor</b></p>
+        <pre style="margin:0"><span class="k">public final boolean</span> <span class="m">release</span>(<span class="k">int</span> arg) {
+    <span class="k">if</span> (<span class="m">tryRelease</span>(arg)) {                     <span class="c">// state 减到 0 才返回 true</span>
+        <span class="t">Node</span> h = head;
+        <span class="k">if</span> (h != <span class="k">null</span> &amp;&amp; h.waitStatus != <span class="n">0</span>)
+            <span class="m">unparkSuccessor</span>(h);                  <span class="c">// 只唤醒 head.next</span>
+        <span class="k">return true</span>;
+    }
+    <span class="k">return false</span>;                                <span class="c">// 还有重入，不能释放</span>
+}
+
+<span class="c">// unparkSuccessor 里有个细节：后继节点是 CANCELLED 时，要从 tail 往前找</span>
+<span class="c">// 因为并发入队时 next 指针可能还没接上，但 prev 一定已赋值</span></pre>
+        <div class="kv"><b>为什么从 tail 反向找</b><span><code class="i">addWaiter</code> 先设置 prev 再 CAS tail，最后才设 pred.next。所以正向可能断链，反向一定完整</span></div>
+        <div class="kv"><b>公平锁差异</b><span>FairSync 的 tryAcquire 多一句 <code class="i">!hasQueuedPredecessors()</code>：队列里有人的话，新线程不许插队</span></div>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 4</span></div>
+  </div>
+</section>
+
+<section id="s5">
+  <p class="kicker">05 / COMPARE</p>
+  <h2>ReentrantLock vs <em>synchronized</em></h2>
+  <p class="lead">JDK 6 优化之后，"synchronized 性能差"已经是过时结论。真正该选的依据是<b>功能</b>，不是性能。</p>
+
+  <table>
+    <tr><th>维度</th><th>synchronized</th><th>ReentrantLock</th></tr>
+    <tr><td>实现层次</td><td>JVM 关键字（monitorenter/monitorexit）</td><td>JDK 层（AQS + CAS + park）</td></tr>
+    <tr><td>锁释放</td><td class="ok">异常自动释放，不会死锁</td><td class="no">必须 finally 里 unlock，漏写就永久死锁</td></tr>
+    <tr><td>可中断</td><td class="no">不支持，BLOCKED 不可中断</td><td class="ok"><code>lockInterruptibly()</code>，可打断等待</td></tr>
+    <tr><td>超时尝试</td><td class="no">不支持</td><td class="ok"><code>tryLock(3, SECONDS)</code>，防死锁</td></tr>
+    <tr><td>公平锁</td><td class="no">只有非公平</td><td class="ok"><code>new ReentrantLock(true)</code></td></tr>
+    <tr><td>多条件队列</td><td class="no">只有一个 waitSet</td><td class="ok">一把锁可 <code>newCondition()</code> 多个</td></tr>
+    <tr><td>状态查询</td><td class="no">无法查询</td><td class="ok"><code>isLocked()</code> / <code>getQueueLength()</code></td></tr>
+    <tr><td>性能</td><td>JDK 6 后与 Lock 基本持平</td><td>高竞争下略优（可选自旋策略）</td></tr>
+    <tr><td>使用便利</td><td class="ok">最简单，无泄漏风险</td><td>需要 try/finally，易漏</td></tr>
+  </table>
+
+  <div class="card tip">
+    <h4>怎么选（面试可以直接说）</h4>
+    <div class="kv"><b>默认优先</b><span>能用 synchronized 就用它——代码短、不会漏 unlock、JVM 还能做锁消除/锁粗化</span></div>
+    <div class="kv"><b>需要超时</b><span>必须 ReentrantLock，<code class="i">tryLock</code> 是防死锁的最后一道保险</span></div>
+    <div class="kv"><b>需要多条件</b><span>生产者-消费者用两个 Condition，唤醒更精准（见下一节）</span></div>
+    <div class="kv"><b>需要可中断</b><span>任务取消场景用 <code class="i">lockInterruptibly</code>，否则线程卡在 BLOCKED 里杀不掉</span></div>
+  </div>
+
+  <pre><span class="c">// 标准写法：lock 必须在 try 外面，unlock 必须在 finally 里</span>
+<span class="t">ReentrantLock</span> lock = <span class="k">new</span> <span class="t">ReentrantLock</span>();
+lock.<span class="m">lock</span>();                    <span class="c">// ★ 放在 try 之前</span>
+<span class="k">try</span> {
+    <span class="c">// 临界区</span>
+} <span class="k">finally</span> {
+    lock.<span class="m">unlock</span>();             <span class="c">// ★ 必须 finally</span>
+}
+
+<span class="c">// 坑：如果 lock() 写在 try 里面，lock() 本身抛异常时也会 unlock</span>
+<span class="c">// 未持有的锁 → IllegalMonitorStateException，掩盖真实异常</span></pre>
+</section>
+
+<section id="s6">
+  <p class="kicker">06 / CONDITION</p>
+  <h2>用两个 Condition 写<em>有界阻塞队列</em></h2>
+  <p class="lead">这是 <code class="i">ArrayBlockingQueue</code> 的核心思路，也是 Condition 存在的唯一理由：<b>把"队列不满"和"队列不空"两种等待分开</b>，避免无效唤醒。</p>
+
+  <pre><span class="k">public class</span> <span class="t">BoundedBuffer</span>&lt;<span class="t">T</span>&gt; {
+    <span class="k">private final</span> <span class="t">Object</span>[] items;
+    <span class="k">private int</span> putPtr, takePtr, count;
+
+    <span class="k">private final</span> <span class="t">ReentrantLock</span> lock = <span class="k">new</span> <span class="t">ReentrantLock</span>();
+    <span class="k">private final</span> <span class="t">Condition</span> notFull  = lock.<span class="m">newCondition</span>();   <span class="c">// 生产者等这个</span>
+    <span class="k">private final</span> <span class="t">Condition</span> notEmpty = lock.<span class="m">newCondition</span>();   <span class="c">// 消费者等这个</span>
+
+    <span class="k">public</span> <span class="m">BoundedBuffer</span>(<span class="k">int</span> capacity) {
+        items = <span class="k">new</span> <span class="t">Object</span>[capacity];
+    }
+
+    <span class="k">public void</span> <span class="m">put</span>(<span class="t">T</span> x) <span class="k">throws</span> <span class="t">InterruptedException</span> {
+        lock.<span class="m">lockInterruptibly</span>();               <span class="c">// 可中断，避免卡死</span>
+        <span class="k">try</span> {
+            <span class="k">while</span> (count == items.length)          <span class="c">// ★ while 而非 if：防虚假唤醒</span>
+                notFull.<span class="m">await</span>();
+            items[putPtr] = x;
+            <span class="k">if</span> (++putPtr == items.length) putPtr = <span class="n">0</span>;  <span class="c">// 环形数组</span>
+            ++count;
+            notEmpty.<span class="m">signal</span>();                      <span class="c">// 只唤醒一个消费者</span>
+        } <span class="k">finally</span> {
+            lock.<span class="m">unlock</span>();
+        }
+    }
+
+    <span class="k">public</span> <span class="t">T</span> <span class="m">take</span>() <span class="k">throws</span> <span class="t">InterruptedException</span> {
+        lock.<span class="m">lockInterruptibly</span>();
+        <span class="k">try</span> {
+            <span class="k">while</span> (count == <span class="n">0</span>)
+                notEmpty.<span class="m">await</span>();
+            <span class="t">T</span> x = (<span class="t">T</span>) items[takePtr];
+            items[takePtr] = <span class="k">null</span>;                  <span class="c">// 帮助 GC</span>
+            <span class="k">if</span> (++takePtr == items.length) takePtr = <span class="n">0</span>;
+            --count;
+            notFull.<span class="m">signal</span>();                       <span class="c">// 只唤醒一个生产者</span>
+            <span class="k">return</span> x;
+        } <span class="k">finally</span> {
+            lock.<span class="m">unlock</span>();
+        }
+    }
+}</pre>
+
+  <div class="card">
+    <h4>四个必须讲清的点</h4>
+    <div class="kv"><b>① await 做了什么</b><span>释放锁 → 加入 Condition 队列 → park；被 signal 后要<b>重新把锁抢回来</b>才从 await 返回</span></div>
+    <div class="kv"><b>② 为什么 while</b><span>防止<b>虚假唤醒</b>（spurious wakeup），也防止被唤醒后条件又不满足了。if 只判断一次，是经典 bug</span></div>
+    <div class="kv"><b>③ signal 的时机</b><span>必须在修改完状态之后调用，且调用时仍持有锁——所以不会出现"signal 了但状态没改"的窗口</span></div>
+    <div class="kv"><b>④ 两个队列的意义</b><span>用 synchronized 只有一个 waitSet，notifyAll 会把生产者和消费者一起叫醒，产生大量无效竞争</span></div>
+  </div>
+
+  <div class="card warn">
+    <h4>一个容易忽略的细节</h4>
+    <p><code class="i">Condition.await()</code> 内部把节点从<b>条件队列</b>转移到 <b>sync 队列</b>（<code class="i">transferForSignal</code>），然后调用 <code class="i">acquireQueued</code> 重新排队。所以从 signal 到真正返回，中间可能还有很长的排队等待——<b>signal 不等于"你马上就能跑"</b>。</p>
+    <p class="anno">另外：<code class="i">await()</code> 被中断时，节点状态是 CONDITION 而不是 CANCELLED，需要 <code class="i">transferAfterCancelledWait</code> 特殊处理，这也是 AQS 里最绕的一段。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <p class="kicker">07 / SELF CHECK</p>
+  <h2>今天的<em>自测</em></h2>
+  <details><summary>synchronized 的锁信息存在哪里？</summary><p>存在对象头的 Mark Word 里（64 位机 8 字节）。它记录 hashCode、GC 分代年龄、锁标志位，以及偏向线程 ID / 指向 Lock Record 或 ObjectMonitor 的指针。不占额外的字段。</p></details>
+  <details><summary>Mark Word 里 2 bit 锁标志的四种取值？</summary><p>01 无锁或偏向锁（靠偏向位区分）、00 轻量级锁、10 重量级锁、11 GC 标记。注意无锁和偏向锁用的是同一个 01。</p></details>
+  <details><summary>偏向锁的加锁过程？</summary><p>第一个线程用一次 CAS 把自己的线程 ID 写进 Mark Word 并把偏向位置 1。之后同一线程进入只需比较 ID，零 CAS。出现第二个线程时要撤销偏向，撤销需要 STW 到安全点。</p></details>
+  <details><summary>什么情况下偏向锁会直接失效？</summary><p>调用过 identityHashCode() 或 hashCode() 之后，Mark Word 没空间同时存 hash 和线程 ID，对象变成 non-biasable，直接走轻量级锁。另外 JDK 15 起默认禁用偏向锁。</p></details>
+  <details><summary>轻量级锁的"锁记录"在哪？</summary><p>在线程自己的栈帧里（Lock Record）。线程先把 Mark Word 复制到 Lock Record 的 displaced_header，再用 CAS 让对象头指向这个 Lock Record。解锁时再把 Mark Word 换回去。</p></details>
+  <details><summary>为什么锁只能升级不能降级？</summary><p>降级需要 STW 判断未来是否还会竞争，成本高于收益；且锁状态是基于历史竞争的预测，既然竞争过就不该再假设不竞争。HotSpot 的实现里偏向可被撤销，但轻量级和重量级之间是单向的。</p></details>
+  <details><summary>ObjectMonitor 的 EntryList 和 WaitSet 有什么区别？</summary><p>EntryList 放想拿锁但没拿到的线程（BLOCKED），锁释放时被唤醒去竞争；WaitSet 放主动调用 wait() 的线程（WAITING），只能被 notify/notifyAll 移出。前者是互斥，后者是协作。</p></details>
+  <details><summary>wait/notify 为什么必须在 synchronized 里？</summary><p>因为它们要操作 monitor 的 WaitSet，只有 owner 才有权操作，否则抛 IllegalMonitorStateException。更本质的原因是 wait 的"释放锁 + 挂起"必须是原子的，否则 notify 可能在挂起前发出，导致信号丢失、永久等待。</p></details>
+  <details><summary>AQS 的 state 是什么？各个工具怎么用它？</summary><p>一个 volatile int，通过 CAS 修改。ReentrantLock 用它表示重入次数（0 空闲）；Semaphore 表示可用许可；CountDownLatch 表示剩余计数；ReentrantReadWriteLock 高 16 位是读锁计数、低 16 位是写锁重入数。</p></details>
+  <details><summary>acquire 的完整流程？</summary><p>先 tryAcquire 快速尝试（子类实现），失败则 addWaiter 包装成 Node 入队（先试快速 CAS，失败走 enq 自旋），再 acquireQueued 循环：前驱是 head 就再试一次 tryAcquire，否则 shouldParkAfterFailedAcquire 把前驱置 SIGNAL，然后 parkAndCheckInterrupt 阻塞。被唤醒后继续循环，成功则 setHead 出队。</p></details>
+  <details><summary>为什么 unparkSuccessor 要从 tail 往前找？</summary><p>因为 addWaiter 是先设置 node.prev、再 CAS tail、最后才设置 pred.next。并发情况下正向 next 链可能暂时断开，但 prev 链一定完整。所以从 tail 反向遍历能找到真正的后继。</p></details>
+  <details><summary>为什么 await 必须放在 while 循环里？</summary><p>为了防虚假唤醒（spurious wakeup）和"被唤醒时条件又不满足"。操作系统允许条件变量无理由返回，用 if 只判断一次会导致队列空时继续 take，出现越界或 NPE。</p></details>
+
+  <div class="card tip" style="margin-top:26px">
+    <h4>D3 完成标准</h4>
+    <ul>
+      <li>能默画 64 位 Mark Word 的 5 种状态，说清 01 怎么区分无锁和偏向</li>
+      <li>能讲完四级锁升级的触发条件、开销，以及为什么不可降级</li>
+      <li>能画出 ObjectMonitor 的 owner/recursions/EntryList/WaitSet，并解释 wait 为什么必须持锁</li>
+      <li>能手写 AQS 的 acquire/release 主流程，说出 SIGNAL 状态的作用</li>
+      <li>能用两个 Condition 写出有界阻塞队列，且知道为什么必须用 while</li>
+    </ul>
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">全中 → 进 D4（线程池与 CompletableFuture）。</p>
+  </div>
+</section>
+
+<footer>W07 · D3 · synchronized 与 AQS　|　本页离线可用，直接双击打开</footer>
+</main>
+
+<script>
+const bar=document.getElementById('bar');
+addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(scrollY/Math.max(1,h)*100)+'%';},{passive:true});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.06});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-stepper]').forEach(root=>{
+  const stage=root.querySelector('.stage');
+  const items=[...stage.querySelectorAll('[data-step]')];
+  if(!items.length)return;
+  const max=Math.max(...items.map(i=>+i.dataset.step));
+  const idxEl=root.querySelector('.idx');
+  const bP=root.querySelector('[data-act="prev"]'),bN=root.querySelector('[data-act="next"]'),
+        bL=root.querySelector('[data-act="play"]'),bR=root.querySelector('[data-act="reset"]');
+  let cur=0,timer=null;
+  function render(){items.forEach(el=>el.classList.toggle('on',+el.dataset.step<=cur));
+    idxEl.textContent=cur+' / '+max;bP.disabled=cur===0;bN.disabled=cur===max;if(cur===max)stop();}
+  function go(n){cur=Math.max(0,Math.min(max,n));render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}bL.textContent='▶ 播放';}
+  function play(){if(timer){stop();return;}if(cur>=max)cur=0;bL.textContent='❚❚ 暂停';
+    timer=setInterval(()=>{if(cur>=max){stop();return;}go(cur+1);},1600);go(cur+1);}
+  bP.onclick=()=>{stop();go(cur-1);};bN.onclick=()=>{stop();go(cur+1);};
+  bL.onclick=play;bR.onclick=()=>{stop();go(0);};render();
+});
+</script>
+</body>
+</html>

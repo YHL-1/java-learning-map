@@ -1,0 +1,462 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W07 · D6 · ThreadLocal 与并发复盘</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1728;--panel2:#101c31;--line:rgba(151,171,209,.15);--line2:rgba(151,171,209,.28);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#38bdf8;--c2:#7dd3fc;--green:#3ddc97;--cyan:#22d3ee;--violet:#a78bfa;--rose:#fb7185;--amber:#f59e0b;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(56,189,248,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.07),transparent 62%);background-attachment:fixed}
+a{color:inherit}::selection{background:var(--c);color:#04121d}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--c),var(--violet));box-shadow:0 0 14px rgba(56,189,248,.7)}
+nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:10px clamp(14px,3vw,40px);backdrop-filter:blur(18px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--c);font-weight:700;white-space:nowrap;margin-right:10px}
+nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(14px,3vw,40px) 90px}
+section{padding:52px 0 8px;opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+section.in{opacity:1;transform:none}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 8px}
+h2{font-size:clamp(23px,2.4vw,31px);margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h2 em{font-style:normal;color:var(--c)}
+.lead{color:var(--muted);margin:0 0 22px;max-width:780px;font-size:14.5px}
+h3{font-size:17px;margin:30px 0 10px;color:var(--text)}
+h3::before{content:"";display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:-1px}
+p{margin:10px 0;color:var(--text2)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}li{margin:5px 0}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(56,189,248,.13);color:var(--c2);padding:1px 6px;border-radius:5px;border:1px solid rgba(56,189,248,.2)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.card.soft{background:rgba(255,255,255,.022)}
+.card.warn{border-color:rgba(251,113,133,.3);background:linear-gradient(160deg,rgba(251,113,133,.09),transparent)}
+.card.tip{border-color:rgba(61,220,151,.28);background:linear-gradient(160deg,rgba(61,220,151,.08),transparent)}
+.card h4{margin:0 0 8px;font-size:14.5px;color:var(--text)}
+pre{background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0;color:#c9d6ee}
+.k{color:#ff9ec7}.t{color:#7dd3fc}.s{color:#a5e887}.c{color:#5d6a83;font-style:italic}.n{color:#ffb454}.m{color:#c4b5fd}
+.anno{display:inline-block;color:var(--faint);font-size:11.5px}
+header.hero{padding:60px 0 20px}
+.hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--c),var(--c2) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--muted)}
+.pill b{color:var(--c);font-weight:700}
+.stepper{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.stage{padding:24px 20px;min-height:140px;position:relative}
+.ctrl{display:flex;gap:8px;align-items:center;padding:10px 15px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl .idx{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+[data-step]{display:none}
+[data-step].on{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.node{border:1px solid var(--line2);border-radius:9px;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:11.5px;transition:.35s;text-align:center;line-height:1.5}
+.node b{display:block;color:var(--c);font-size:11px}
+.node small{color:var(--faint);font-size:10px}
+.node.on{border-color:var(--c);box-shadow:0 0 20px rgba(56,189,248,.22)}
+.node.ok{border-color:var(--green);background:rgba(61,220,151,.1)}
+.node.bad{border-color:var(--rose);background:rgba(251,113,133,.12)}
+.arw{color:var(--faint);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:rgba(255,255,255,.04);color:var(--text);font-weight:600;font-size:12.5px}
+td{color:var(--text2)}
+td code{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.ok{color:var(--green)}.no{color:var(--rose)}.mid{color:var(--amber)}
+details{border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin:9px 0;background:rgba(255,255,255,.022)}
+details[open]{border-color:rgba(56,189,248,.38);background:rgba(56,189,248,.06)}
+summary{cursor:pointer;font-size:14px;color:var(--text2);list-style:none;display:flex;gap:10px;align-items:flex-start}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--c);color:var(--c);font-size:11px;display:grid;place-items:center;font-family:var(--mono);margin-top:3px}
+details p{padding-left:29px;margin:8px 0 2px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}
+.kv b{color:var(--c2);font-family:var(--mono);font-size:12.5px;flex:0 0 auto;min-width:90px}
+.kv span{font-size:13.5px;color:var(--text2)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:56px 0 20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <span class="brand">W07 · D6</span>
+  <a href="#s1">用法场景</a><a href="#s2">底层结构</a><a href="#s3">弱引用泄漏</a>
+  <a href="#s5">线程池透传</a><a href="#s6">问题排查</a>
+  <a href="#s7">八股脑图</a><a href="#s8">自测</a>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="kicker">JAVA 后端 · WEEK 07 · DAY 06</p>
+  <h1>ThreadLocal 与<em>并发复盘</em></h1>
+  <p class="lead">ThreadLocal 是"用空间换隔离"的典型：<b>变量不存在栈上，而是存在 Thread 对象自己的 Map 里</b>。今天既要能画出 Thread → ThreadLocalMap → Entry 的结构，也要能说清线程池下为什么会泄漏、为什么 InheritableThreadLocal 会失效。</p>
+  <div class="meta">
+    <span class="pill">W07 · D6</span><span class="pill">预计 <b>3 h</b></span><span class="pill">产出：<b>上下文透传组件 + 排查手册</b></span>
+  </div>
+</header>
+
+<section id="s1">
+  <p class="kicker">01 / USAGE</p>
+  <h2>用法与<em>典型场景</em></h2>
+  <p class="lead">一句话：<b>让同一个变量在每个线程里各有一份，互不干扰</b>。不是用来解决共享，而是用来"消灭共享"。</p>
+
+  <pre><span class="c">// ① 最基础的用法：静态 final 是标准姿势（一个 ThreadLocal 实例 = 一把钥匙）</span>
+<span class="k">private static final</span> <span class="t">ThreadLocal</span>&lt;<span class="t">UserContext</span>&gt; CTX = <span class="k">new</span> <span class="t">ThreadLocal</span>&lt;&gt;();
+
+<span class="k">public void</span> <span class="m">handle</span>(<span class="t">Request</span> req) {
+    CTX.<span class="m">set</span>(<span class="k">new</span> <span class="t">UserContext</span>(req.<span class="m">userId</span>()));
+    <span class="k">try</span> {
+        <span class="m">doBusiness</span>();          <span class="c">// 任何深度都能 CTX.get()，不用一层层传参</span>
+    } <span class="k">finally</span> {
+        CTX.<span class="m">remove</span>();        <span class="c">// ★ 必须写，线程池场景下这是保命的一行</span>
+    }
+}
+
+<span class="c">// ② 带初始值：省掉判空</span>
+<span class="k">private static final</span> <span class="t">ThreadLocal</span>&lt;<span class="t">SimpleDateFormat</span>&gt; SDF =
+    <span class="t">ThreadLocal</span>.<span class="m">withInitial</span>(() -&gt; <span class="k">new</span> <span class="t">SimpleDateFormat</span>(<span class="s">"yyyy-MM-dd HH:mm:ss"</span>));
+
+<span class="t">String</span> now = SDF.<span class="m">get</span>().<span class="m">format</span>(<span class="k">new</span> <span class="t">Date</span>());</pre>
+
+  <table>
+    <tr><th>场景</th><th>为什么用 ThreadLocal</th><th>不用会怎样</th></tr>
+    <tr><td>用户上下文 / 登录态</td><td>Controller 解析 token，Service 深层直接用</td><td>每个方法都加一个 userId 参数，污染所有签名</td></tr>
+    <tr><td>traceId / MDC</td><td>一条链路的所有日志自动带上同一个 id</td><td>只能手动拼字符串，跨线程还会丢</td></tr>
+    <tr><td>SimpleDateFormat</td><td>它内部 Calendar 非线程安全</td><td>共享一个实例会格式化出错误日期，甚至抛异常</td></tr>
+    <tr><td>事务连接 / Session</td><td>同一线程内多次 DAO 复用同一个连接</td><td>每次重新获取，事务无法绑定</td></tr>
+    <tr><td>非线程安全工具的复用</td><td>每线程一份，避免加锁</td><td>加锁串行化，或每次 new 增加开销</td></tr>
+  </table>
+
+  <div class="card warn">
+    <h4>两个前提，缺一不可</h4>
+    <div class="kv"><b>实例要复用</b><span>ThreadLocal 必须是 <code class="i">static final</code>。每次 new 一个，等于每次开新槽位，Map 只增不减</span></div>
+    <div class="kv"><b>用完要 remove</b><span>不是"用完"这个动作，而是"这个线程不再需要这个值"时必须清掉</span></div>
+  </div>
+</section>
+
+<section id="s2">
+  <p class="kicker">02 / STRUCTURE</p>
+  <h2>底层结构：<em>值存在 Thread 里</em></h2>
+  <p class="lead">很多人以为是 <code class="i">ThreadLocal → Map → 各线程的值</code>，<b>反了</b>。真实结构是 <code class="i">Thread → Map → 各 ThreadLocal 对应的值</code>。这个方向决定了它为什么"线程私有"。</p>
+
+  <div class="card" style="padding:22px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="node" style="align-self:flex-start;min-width:210px"><b>Thread 对象</b>threadLocals（字段）<small>每个线程一个</small></div>
+      <div class="arw" style="padding-left:22px">↓ 指向</div>
+      <div class="node on" style="align-self:flex-start;min-width:290px"><b>ThreadLocalMap</b>table: Entry[]（长度 2 的幂）<small>ThreadLocal 的静态内部类，不是 java.util.Map</small></div>
+      <div class="arw" style="padding-left:22px">↓ 数组元素</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div class="node" style="text-align:left"><b>Entry[0]</b>key ⟶ ThreadLocal@1a2b（弱引用）<br>value ⟶ "user-42"（强引用）</div>
+        <div class="node" style="text-align:left"><b>Entry[1]</b>key ⟶ ThreadLocal@3c4d（弱引用）<br>value ⟶ SimpleDateFormat（强引用）</div>
+        <div class="node" style="text-align:left"><b>Entry[2]</b>key ⟶ <span class="no">null</span>（已被 GC）<br>value ⟶ 旧对象（<span class="no">泄漏源</span>）</div>
+      </div>
+    </div>
+    <p class="anno" style="margin-top:14px">同一个 <code class="i">ThreadLocal</code> 实例在不同线程的 Map 里是不同的 Entry——这就是"线程私有"的实现方式。</p>
+  </div>
+
+  <h3>源码三连</h3>
+  <pre><span class="c">// Thread.java —— 值就挂在线程自己身上</span>
+<span class="t">ThreadLocal</span>.<span class="t">ThreadLocalMap</span> threadLocals;
+<span class="t">ThreadLocal</span>.<span class="t">ThreadLocalMap</span> inheritableThreadLocals;   <span class="c">// 给 ITL 用</span>
+
+<span class="c">// ThreadLocal.set —— map 不存在就 createMap</span>
+<span class="k">public void</span> <span class="m">set</span>(<span class="t">T</span> value) {
+    <span class="t">Thread</span> t = <span class="t">Thread</span>.<span class="m">currentThread</span>();
+    <span class="t">ThreadLocalMap</span> map = <span class="m">getMap</span>(t);
+    <span class="k">if</span> (map != <span class="k">null</span>) map.<span class="m">set</span>(<span class="k">this</span>, value);
+    <span class="k">else</span> <span class="m">createMap</span>(t, value);
+}
+
+<span class="c">// ThreadLocalMap.Entry —— key 包在 WeakReference 里</span>
+<span class="k">static class</span> <span class="t">Entry</span> <span class="k">extends</span> <span class="t">WeakReference</span>&lt;<span class="t">ThreadLocal</span>&lt;?&gt;&gt; {
+    <span class="t">Object</span> value;                                  <span class="c">// 强引用！</span>
+    <span class="t">Entry</span>(<span class="t">ThreadLocal</span>&lt;?&gt; k, <span class="t">Object</span> v) { <span class="k">super</span>(k); value = v; }
+}
+
+<span class="c">// 哈希：黄金分割数 0x61c88647，让槽位分布均匀</span>
+<span class="k">private static final int</span> HASH_INCREMENT = <span class="n">0x61c88647</span>;
+<span class="k">private static</span> <span class="t">AtomicInteger</span> nextHashCode = <span class="k">new</span> <span class="t">AtomicInteger</span>();
+<span class="k">private final int</span> threadLocalHashCode = nextHashCode.<span class="m">getAndAdd</span>(HASH_INCREMENT);</pre>
+
+  <div class="card">
+    <h4>两个容易答错的细节</h4>
+    <div class="kv"><b>不是 HashMap</b><span>ThreadLocalMap 自己实现，<b>没有链表</b>，冲突用<b>开放地址法（线性探测）</b></span></div>
+    <div class="kv"><b>没有继承 Map</b><span>它不实现 <code class="i">java.util.Map</code>，方法只有 getEntry/set/remove/expungeStaleEntry 这些</span></div>
+  </div>
+
+  <div class="card tip">
+    <h4>为什么不用 HashMap</h4>
+    <p>因为这里的 Entry 需要"key 是弱引用"这个能力，而 HashMap 的 Node 做不到；并且 Map 的生命周期跟线程绑定，不需要 putAll/entrySet 那套完整 API，自己写一个更轻。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <p class="kicker">03 / LEAK</p>
+  <h2>弱引用与<em>内存泄漏</em></h2>
+  <p class="lead">这是 ThreadLocal 唯一的必考题。四步走完，结论自然就出来了。</p>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① 正常状态</b></p>
+        <div class="chain">
+          <div class="node ok">外部强引用</div><span class="arw">→</span>
+          <div class="node on">ThreadLocal 对象</div><span class="arw">←弱引用—</span>
+          <div class="node">Entry.key</div>
+        </div>
+        <p>此时 <code class="i">static final ThreadLocal TL</code> 这个静态字段强引用着 ThreadLocal 对象，Entry 的 key 只是弱引用它。<b>两边都活着，一切正常。</b></p>
+        <p class="anno">弱引用：只要 GC 发生，且只剩弱引用，这个对象就会被回收。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② 外部引用置 null，GC 之后</b></p>
+        <div class="chain">
+          <div class="node bad">TL = null</div><span class="arw">×</span>
+          <div class="node bad">ThreadLocal 对象（已回收）</div><span class="arw">←</span>
+          <div class="node bad">Entry.key = null</div>
+        </div>
+        <p>ThreadLocal 对象只剩 Entry 里的弱引用，GC 一扫就没了。<b>但注意：Entry 本身还在数组里，只是 key 变成了 null。</b></p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ 僵尸 Entry：key 没了，value 还在</b></p>
+        <div class="chain">
+          <div class="node bad">Entry（key=null）</div><span class="arw">—强引用→</span>
+          <div class="node bad">value 对象</div>
+        </div>
+        <p>Entry 的 value 是强引用，而 Entry 又被 <code class="i">Thread.threadLocals</code> 强引用。<b>只要线程活着，这个 value 就永远回收不掉</b>——这就是内存泄漏。key 用弱引用只是把"ThreadLocal 对象本身"救回来了，<b>没救 value</b>。</p>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ 线程池放大灾难</b></p>
+        <table style="margin:8px 0 0">
+          <tr><th>场景</th><th>线程存活时间</th><th>后果</th></tr>
+          <tr><td><code>new Thread</code> 用完即死</td><td>短</td><td class="ok">线程结束，Map 一起回收，问题不大</td></tr>
+          <tr><td>线程池 core 线程</td><td>几乎永久</td><td class="no">Entry 一直累积，value 无法回收 → OOM</td></tr>
+        </table>
+        <p>而且还有第二个坑：<b>下一个任务复用这个线程时，可能 get 到上一个任务残留的值</b>，造成数据串号（比泄漏更可怕）。</p>
+        <p style="color:var(--rose)"><b>结论：必须在 finally 里 remove()。</b></p>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 4</span></div>
+  </div>
+
+  <div class="card">
+    <h4>JDK 不是完全没管</h4>
+    <p>ThreadLocalMap 在 <code class="i">set()</code> / <code class="i">get()</code> 时会顺带清理：<code class="i">expungeStaleEntry()</code> 把 key=null 的 Entry 的 value 置 null、Entry 置 null；<code class="i">cleanSomeSlots()</code> 做启发式扫描。</p>
+    <p><b>但这些清理都是"顺手"的</b>：只有继续操作这个 Map 才触发；如果这个 ThreadLocal 再也不用了，槽位就一直烂在那里。所以不能指望它。</p>
+  </div>
+
+  <div class="card warn">
+    <h4>最容易被追问的一句</h4>
+    <p>"key 用弱引用是为了在 ThreadLocal 对象不再被使用时能被回收，避免 ThreadLocal 对象本身泄漏；但 value 是强引用，所以<b>弱引用并不能防止 value 泄漏</b>，remove 才是唯一可靠手段。"——背下这个因果，别说成"用了弱引用所以不会泄漏"。</p>
+  </div>
+
+  <h3>为什么 key 弱、value 强：一个两头都怕的妥协</h3>
+  <p>假设反过来会怎样？这是同一道题的第二问，也是区分"背过"和"懂了"的地方。</p>
+
+  <div class="grid2">
+    <div class="card warn" style="margin:0">
+      <h4>假设 key 用强引用</h4>
+      <p>引用链变成：<code class="i">Thread → ThreadLocalMap → Entry → key → ThreadLocal</code>。</p>
+      <p>只要线程不死，ThreadLocal 对象就永远不可达回收。在线程池里，线程几乎永生，<b>ThreadLocal 对象和它背后的类都会泄漏</b>——Web 容器热部署时更致命：<b>类加载器无法卸载</b>，直接 Metaspace OOM。</p>
+    </div>
+    <div class="card warn" style="margin:0">
+      <h4>假设 value 也用弱引用</h4>
+      <p>正常使用时，value 往往只有 Entry 这一个引用（比如 <code class="i">CTX.set(new UserContext(...))</code>，外面没有别的变量持有它）。</p>
+      <p>一旦发生 GC，<b>value 会被莫名其妙回收</b>，下一次 <code class="i">get()</code> 拿到 null——功能直接坏掉。这比泄漏更不可接受。</p>
+    </div>
+  </div>
+
+  <div class="card tip">
+    <h4>这就是全部答案</h4>
+    <p><b>key 弱：</b>保证 ThreadLocal 对象本身可回收，不拖累类加载器。<b>value 强：</b>保证 ThreadLocal 存活期间取到的值一定在。<b>代价：</b>key 被回收后 value 变孤儿，只能靠 remove 兜底。三方权衡，没有完美解。</p>
+  </div>
+
+  <table>
+    <tr><th>引用</th><th>类型</th><th>解决的问题</th><th>留下的问题</th></tr>
+    <tr><td>Entry.key</td><td class="mid">弱引用</td><td>ThreadLocal 对象可被 GC</td><td>key 变 null，形成僵尸 Entry</td></tr>
+    <tr><td>Entry.value</td><td class="no">强引用</td><td>正常使用时值不会被误回收</td><td>线程不死则 value 不释放</td></tr>
+    <tr><td>Thread.threadLocals</td><td class="no">强引用</td><td>保证 Map 跟随线程生命周期</td><td>线程池长存活 → 泄漏被放大</td></tr>
+  </table>
+</section>
+
+<section id="s5">
+  <p class="kicker">04 / INHERIT</p>
+  <h2>线程池里的<em>透传问题</em></h2>
+  <p class="lead">父线程 set 的值，子线程能不能看到？答案取决于"子线程是什么时候创建的"。</p>
+
+  <pre><span class="c">// InheritableThreadLocal：在【创建子线程】时把父线程的 Map 复制一份</span>
+<span class="k">private static final</span> <span class="t">InheritableThreadLocal</span>&lt;<span class="t">String</span>&gt; ITL = <span class="k">new</span> <span class="t">InheritableThreadLocal</span>&lt;&gt;();
+
+<span class="c">// Thread 构造时（Thread.init）干了这件事：</span>
+<span class="k">if</span> (parent.inheritableThreadLocals != <span class="k">null</span>)
+    <span class="k">this</span>.inheritableThreadLocals =
+        <span class="t">ThreadLocal</span>.<span class="m">createInheritedMap</span>(parent.inheritableThreadLocals);</pre>
+
+  <div class="card warn">
+    <h4>为什么在线程池里必然失效</h4>
+    <p>复制只发生在 <code class="i">new Thread()</code> 那一刻。线程池的线程是<b>启动时就创建好、之后一直复用</b>的——任务提交时根本不会 new 线程，所以既不会复制，也不会更新。结果就是：<b>要么拿到池线程创建时那个早已过期的值，要么拿到上一个任务残留的值。</b></p>
+  </div>
+
+  <h3>阿里 TTL 的解决思路</h3>
+  <p><code class="i">TransmittableThreadLocal</code>（TTL）不依赖"创建时机"，而是<b>把"捕获"和"回放"拆成两个动作</b>，插在任务提交和执行的缝隙里。</p>
+
+  <div class="chain">
+    <div class="node">主线程提交任务</div><span class="arw">→</span>
+    <div class="node on">① 捕获 snapshot</div><span class="arw">→</span>
+    <div class="node">任务进队列</div><span class="arw">→</span>
+    <div class="node on">② 执行前 replay</div><span class="arw">→</span>
+    <div class="node ok">③ 执行完 restore</div>
+  </div>
+
+  <pre><span class="c">// 用法一：装饰线程池（推荐，无侵入）</span>
+<span class="t">ExecutorService</span> pool = <span class="t">TtlExecutors</span>.<span class="m">getTtlExecutorService</span>(rawPool);
+
+<span class="c">// 用法二：装饰任务</span>
+pool.<span class="m">submit</span>(<span class="t">TtlRunnable</span>.<span class="m">get</span>(() -&gt; <span class="m">doWork</span>()));
+
+<span class="c">// 原理（简化）：</span>
+<span class="k">public final class</span> <span class="t">TtlRunnable</span> <span class="k">implements</span> <span class="t">Runnable</span> {
+    <span class="k">private final</span> <span class="t">AtomicReference</span>&lt;<span class="t">Object</span>&gt; capturedRef;   <span class="c">// 提交时捕获</span>
+    <span class="k">public void</span> <span class="m">run</span>() {
+        <span class="t">Object</span> captured = capturedRef.<span class="m">get</span>();
+        <span class="t">Object</span> backup = <span class="t">Transmitter</span>.<span class="m">replay</span>(captured);   <span class="c">// 执行前回放</span>
+        <span class="k">try</span> { runnable.<span class="m">run</span>(); }
+        <span class="k">finally</span> { <span class="t">Transmitter</span>.<span class="m">restore</span>(backup); }      <span class="c">// 执行后还原，不污染池线程</span>
+    }
+}</pre>
+
+  <table>
+    <tr><th>方案</th><th>原理</th><th>线程池</th><th>评价</th></tr>
+    <tr><td>ThreadLocal</td><td>线程私有</td><td class="no">不传递</td><td>只在单线程内有效</td></tr>
+    <tr><td>InheritableThreadLocal</td><td>创建子线程时复制</td><td class="no">失效（线程复用）</td><td>只适合手动 new Thread</td></tr>
+    <tr><td>TTL（阿里）</td><td>提交时捕获、执行时回放</td><td class="ok">有效</td><td>需装饰 Executor 或挂 agent</td></tr>
+    <tr><td>手动传参</td><td>把上下文当参数传</td><td class="ok">有效</td><td>最笨但最可靠，别嫌丑</td></tr>
+  </table>
+
+  <div class="card soft">
+    <h4>顺带一句</h4>
+    <p>MDC 的透传也是同一个问题。<code class="i">logback</code> 的 MDC 底层就是 ThreadLocal + InheritableThreadLocal，异步日志/线程池一样会丢 traceId，需要显式包装或 TTL。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <p class="kicker">05 / DEBUG</p>
+  <h2>并发问题<em>排查思路</em></h2>
+  <p class="lead">面试问"线上 CPU 打满怎么办"，考的不是命令，是<b>先分型、再定位、后验证</b>的路径。</p>
+
+  <table>
+    <tr><th>现象</th><th>第一步</th><th>关键命令</th><th>判断依据</th></tr>
+    <tr><td>CPU 100%</td><td>找出是哪个线程在烧</td><td><code>top -Hp &lt;pid&gt;</code><br><code>printf '%x' &lt;tid&gt;</code><br><code>jstack &lt;pid&gt; | grep -A 30 nid=0x&lt;hex&gt;</code></td><td>堆栈顶部是业务方法 → 死循环；是 GC 线程 → 内存问题；是正则/JSON → 回溯或大对象</td></tr>
+    <tr><td>接口卡死</td><td>看线程都在等什么</td><td><code>jstack &lt;pid&gt;</code> 搜 <code>deadlock</code></td><td>出现 <code>Found one Java-level deadlock</code> 就是死锁，直接看两个线程持有的锁</td></tr>
+    <tr><td>任务不执行</td><td>看池的状态</td><td><code>jstack</code> 数 <code>pool-</code> 线程<br>监控 activeCount / queue.size / 拒绝数</td><td>全部 WAITING 且队列满 → 消费能力不足；拒绝数上涨 → 触发拒绝策略</td></tr>
+    <tr><td>内存持续上涨</td><td>确认是不是泄漏</td><td><code>jmap -histo:live &lt;pid&gt;</code><br><code>jmap -dump:format=b,file=a.hprof &lt;pid&gt;</code></td><td>MAT 里看 Dominator Tree，ThreadLocalMap$Entry 数量异常就是泄漏</td></tr>
+  </table>
+
+  <div class="card">
+    <h4>CPU 100% 的完整链路（背下来）</h4>
+    <ol style="margin-bottom:0">
+      <li><code class="i">top</code> 找到高 CPU 的进程 pid</li>
+      <li><code class="i">top -Hp pid</code> 找到高 CPU 的线程 tid（十进制）</li>
+      <li><code class="i">printf '%x\n' tid</code> 转成十六进制</li>
+      <li><code class="i">jstack pid &gt; stack.txt</code>，在文件里搜 <code class="i">nid=0x&lt;hex&gt;</code></li>
+      <li>看这个线程的堆栈：业务代码 → 查死循环；<code class="i">GC task thread</code> → 查内存；无堆栈 → 可能在 native</li>
+    </ol>
+  </div>
+
+  <div class="card tip">
+    <h4>有 arthas 就别折腾</h4>
+    <div class="kv"><b>thread -n 3</b><span>直接列出最忙的 3 个线程及堆栈</span></div>
+    <div class="kv"><b>thread -b</b><span>一键找阻塞其他线程的"罪魁"</span></div>
+    <div class="kv"><b>dashboard</b><span>实时看线程数、GC、内存</span></div>
+    <div class="kv"><b>trace/watch</b><span>定位慢方法、看入参出参</span></div>
+  </div>
+
+  <div class="card warn">
+    <h4>一个常见误判</h4>
+    <p>jstack 里看到 <code class="i">RUNNABLE</code> 不等于"在干活"。线程卡在 <code class="i">socketRead0</code> 这种 native IO 上，JVM 也标成 RUNNABLE（D1 讲过）。<b>要看堆栈最顶层的方法，不要只看状态。</b></p>
+  </div>
+</section>
+
+<section id="s7">
+  <p class="kicker">06 / MAP</p>
+  <h2>并发八股<em>脑图</em></h2>
+  <p class="lead">把 D1~D6 串成一条线：每个主题回答"并发里的哪一个问题"，这样面试时才能顺着往下讲，而不是背散点。</p>
+
+  <table>
+    <tr><th>主题</th><th>解决什么问题</th><th>核心机制</th><th>高频追问</th></tr>
+    <tr><td>D1 线程基础</td><td>线程怎么跑、怎么停</td><td>6 状态、interrupt 协作式中断、join/daemon</td><td>为什么没有 RUNNING？stop 为什么废弃？</td></tr>
+    <tr><td>D2 JMM / volatile</td><td>共享变量为什么看不见</td><td>主内存-工作内存、happens-before、内存屏障</td><td>volatile 能保证原子性吗？（不能，i++ 不行）</td></tr>
+    <tr><td>D2 补充 有序性</td><td>指令重排导致的诡异 bug</td><td>as-if-serial、DCL 单例为什么加 volatile</td><td>双重检查为什么要两次判空？</td></tr>
+    <tr><td>D3 synchronized</td><td>怎么互斥</td><td>对象头 Mark Word、偏向/轻量/重量锁升级</td><td>锁升级能降级吗？偏向锁为什么被废弃？</td></tr>
+    <tr><td>D4 AQS / 线程池</td><td>怎么管理等锁的线程、怎么管任务</td><td>state + CLH 队列、七参数、拒绝策略</td><td>线程池参数怎么设？队列为什么不能无界？</td></tr>
+    <tr><td>D5 CAS / 容器</td><td>怎么不加锁也安全</td><td>lock cmpxchg、LongAdder 分段、COW</td><td>ABA 怎么解？LongAdder 为什么快？</td></tr>
+    <tr><td>D6 ThreadLocal</td><td>怎么让变量不共享</td><td>Thread 持有 Map、Entry 弱 key 强 value</td><td>为什么会泄漏？线程池怎么透传？</td></tr>
+  </table>
+
+  <div class="card">
+    <h4>一条能讲 3 分钟的串联话术</h4>
+    <p>"并发要解决三件事：<b>可见性、原子性、有序性</b>。可见性和有序性靠 JMM 和 volatile；原子性可以加锁（synchronized → 锁升级 → AQS），也可以不加锁（CAS → 原子类 → LongAdder）。线程太多要池化，池化后线程复用会带来 ThreadLocal 泄漏和上下文丢失。所有这些，最终都要落到'能不能用 jstack / dump 定位'上。"</p>
+  </div>
+</section>
+
+<section id="s8">
+  <p class="kicker">07 / SELF CHECK</p>
+  <h2>今天的<em>自测</em></h2>
+  <details><summary>ThreadLocal 的值存在哪里？</summary><p>存在 Thread 对象的 threadLocals 字段（ThreadLocalMap）里，不是存在 ThreadLocal 对象里。ThreadLocal 只是 key，所以同一个 ThreadLocal 在不同线程对应不同值。</p></details>
+  <details><summary>ThreadLocalMap 和 HashMap 有什么区别？</summary><p>ThreadLocalMap 是 ThreadLocal 的静态内部类，不实现 Map 接口；Entry 的 key 是弱引用；解决哈希冲突用开放地址法（线性探测），没有链表/红黑树；扩容阈值是 2/3（不是 0.75）。</p></details>
+  <details><summary>哈希值为什么每次加 0x61c88647？</summary><p>这是黄金分割数相关的常量，能让连续的 hash 值均匀散布到 2 的幂长度的数组里，减少冲突。相当于 Fibonacci Hashing。</p></details>
+  <details><summary>ThreadLocal 为什么会内存泄漏？</summary><p>Entry 的 key 是弱引用，ThreadLocal 对象被回收后 key 变 null；但 value 是强引用，且 Entry 被 Thread 强引用。线程池的线程长期存活，这些 key=null 的 Entry 及其 value 一直无法回收，造成泄漏。</p></details>
+  <details><summary>既然 key 是弱引用，为什么还会泄漏？</summary><p>弱引用只保证"ThreadLocal 对象"能被回收，管不到 value。value 由 Entry 强引用，Entry 由 Thread 强引用，只要线程活着 value 就活着。所以弱引用不是防泄漏手段，remove() 才是。</p></details>
+  <details><summary>为什么 key 用弱引用、value 用强引用？</summary><p>key 若强引用，ThreadLocal 对象会随线程永生，还会导致类加载器无法卸载；value 若弱引用，正常使用时值可能被 GC 误回收。这是"两害相权"的妥协设计。</p></details>
+  <details><summary>ThreadLocal 会导致内存泄漏，那为什么还用？</summary><p>因为"线程私有"这个能力没有更轻的替代。只要遵守规范——static final 声明、用完 finally remove——就不会泄漏。工具本身没错，错的是用法。</p></details>
+  <details><summary>InheritableThreadLocal 为什么在线程池里失效？</summary><p>它在 Thread 构造（init）时复制父线程的 inheritableThreadLocals。线程池的线程是复用的，提交任务时不会创建新线程，所以既不会复制新值，还会保留旧值。</p></details>
+  <details><summary>TTL 是怎么解决透传的？</summary><p>不依赖创建时机，而是装饰 Runnable/Callable：任务提交时把当前线程的 TTL 值捕获成 snapshot，任务执行前 replay 到池线程，执行完 restore 还原。配合 TtlExecutors 包装线程池即可。</p></details>
+  <details><summary>CPU 100% 怎么排查？</summary><p>top 找进程 → top -Hp 找线程 → printf '%x' 转十六进制 → jstack 搜 nid=0x... → 看堆栈。业务栈顶是死循环，GC 线程是内存问题。有 arthas 直接 thread -n 3。</p></details>
+  <details><summary>jstack 能直接看到死锁吗？</summary><p>能。jstack 输出末尾会自动检测并打印 "Found one Java-level deadlock"，列出互相等待的线程和各自持有的锁。也可以用 jconsole 的"检测死锁"。</p></details>
+  <details><summary>线程池满了有哪些表现？</summary><p>活跃线程数等于 maximumPoolSize、队列长度持续增长、拒绝次数上涨；jstack 里池线程全部 WAITING/BLOCKED 在 take 或业务阻塞点上。根因通常是下游变慢或任务里有阻塞调用。</p></details>
+
+  <div class="card tip" style="margin-top:26px">
+    <h4>D6 完成标准</h4>
+    <ul>
+      <li>能画出 Thread → ThreadLocalMap → Entry 的结构图，并指出 value 在哪一层</li>
+      <li>能完整讲四步泄漏过程，并说清"弱引用不等于不泄漏"</li>
+      <li>能解释 key 弱 value 强的双向权衡，各说出一个反例</li>
+      <li>能说清 InheritableThreadLocal 失效的根因是"线程复用"，并讲出 TTL 的捕获-回放模型</li>
+      <li>能背出 CPU 100% 的五步排查链路和对应命令</li>
+      <li>能不看笔记，把 D1~D6 用"可见性/原子性/有序性"串成一段话</li>
+    </ul>
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">全中 → 进 D7 周复盘。</p>
+  </div>
+</section>
+
+<footer>W07 · D6 · ThreadLocal 与并发复盘　|　本页离线可用，直接双击打开</footer>
+</main>
+
+<script>
+const bar=document.getElementById('bar');
+addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(scrollY/Math.max(1,h)*100)+'%';},{passive:true});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.06});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-stepper]').forEach(root=>{
+  const stage=root.querySelector('.stage');
+  const items=[...stage.querySelectorAll('[data-step]')];
+  if(!items.length)return;
+  const max=Math.max(...items.map(i=>+i.dataset.step));
+  const idxEl=root.querySelector('.idx');
+  const bP=root.querySelector('[data-act="prev"]'),bN=root.querySelector('[data-act="next"]'),
+        bL=root.querySelector('[data-act="play"]'),bR=root.querySelector('[data-act="reset"]');
+  let cur=0,timer=null;
+  function render(){items.forEach(el=>el.classList.toggle('on',+el.dataset.step<=cur));
+    idxEl.textContent=cur+' / '+max;bP.disabled=cur===0;bN.disabled=cur===max;if(cur===max)stop();}
+  function go(n){cur=Math.max(0,Math.min(max,n));render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}bL.textContent='▶ 播放';}
+  function play(){if(timer){stop();return;}if(cur>=max)cur=0;bL.textContent='❚❚ 暂停';
+    timer=setInterval(()=>{if(cur>=max){stop();return;}go(cur+1);},1600);go(cur+1);}
+  bP.onclick=()=>{stop();go(cur-1);};bN.onclick=()=>{stop();go(cur+1);};
+  bL.onclick=play;bR.onclick=()=>{stop();go(0);};render();
+});
+</script>
+</body>
+</html>

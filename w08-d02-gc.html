@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W08 · D2 · 垃圾回收</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1728;--panel2:#101c31;--line:rgba(151,171,209,.15);--line2:rgba(151,171,209,.28);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#34d399;--c2:#a7f3d0;--green:#3ddc97;--cyan:#22d3ee;--violet:#a78bfa;--rose:#fb7185;--amber:#f59e0b;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(52,211,153,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.07),transparent 62%);background-attachment:fixed}
+a{color:inherit}::selection{background:var(--c);color:#04140d}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--c),var(--violet));box-shadow:0 0 14px rgba(52,211,153,.7)}
+nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:10px clamp(14px,3vw,40px);backdrop-filter:blur(18px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--c);font-weight:700;white-space:nowrap;margin-right:10px}
+nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(14px,3vw,40px) 90px}
+section{padding:52px 0 8px;opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+section.in{opacity:1;transform:none}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 8px}
+h2{font-size:clamp(23px,2.4vw,31px);margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h2 em{font-style:normal;color:var(--c)}
+.lead{color:var(--muted);margin:0 0 22px;max-width:780px;font-size:14.5px}
+h3{font-size:17px;margin:30px 0 10px;color:var(--text)}
+h3::before{content:"";display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:-1px}
+p{margin:10px 0;color:var(--text2)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}li{margin:5px 0}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(52,211,153,.13);color:var(--c2);padding:1px 6px;border-radius:5px;border:1px solid rgba(52,211,153,.2)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.card.soft{background:rgba(255,255,255,.022)}
+.card.warn{border-color:rgba(251,113,133,.3);background:linear-gradient(160deg,rgba(251,113,133,.09),transparent)}
+.card.tip{border-color:rgba(61,220,151,.28);background:linear-gradient(160deg,rgba(61,220,151,.08),transparent)}
+.card h4{margin:0 0 8px;font-size:14.5px;color:var(--text)}
+pre{background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0;color:#c9d6ee}
+.k{color:#ff9ec7}.t{color:#7dd3fc}.s{color:#a5e887}.c{color:#5d6a83;font-style:italic}.n{color:#ffb454}.m{color:#c4b5fd}
+.anno{display:inline-block;color:var(--faint);font-size:11.5px}
+header.hero{padding:60px 0 20px}
+.hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--c),var(--c2) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--muted)}
+.pill b{color:var(--c);font-weight:700}
+.stepper{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.stage{padding:24px 20px;min-height:140px;position:relative}
+.ctrl{display:flex;gap:8px;align-items:center;padding:10px 15px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl .idx{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+[data-step]{display:none}
+[data-step].on{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.node{border:1px solid var(--line2);border-radius:9px;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:11.5px;transition:.35s;text-align:center;line-height:1.5}
+.node b{display:block;color:var(--c);font-size:11px}
+.node small{color:var(--faint);font-size:10px}
+.node.on{border-color:var(--c);box-shadow:0 0 20px rgba(52,211,153,.22)}
+.node.ok{border-color:var(--green);background:rgba(61,220,151,.1)}
+.node.bad{border-color:var(--rose);background:rgba(251,113,133,.12)}
+.arw{color:var(--faint);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:rgba(255,255,255,.04);color:var(--text);font-weight:600;font-size:12.5px}
+td{color:var(--text2)}
+td code{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.ok{color:var(--green)}.no{color:var(--rose)}.mid{color:var(--amber)}
+details{border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin:9px 0;background:rgba(255,255,255,.022)}
+details[open]{border-color:rgba(52,211,153,.38);background:rgba(52,211,153,.06)}
+summary{cursor:pointer;font-size:14px;color:var(--text2);list-style:none;display:flex;gap:10px;align-items:flex-start}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--c);color:var(--c);font-size:11px;display:grid;place-items:center;font-family:var(--mono);margin-top:3px}
+details p{padding-left:29px;margin:8px 0 2px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}
+.kv b{color:var(--c2);font-family:var(--mono);font-size:12.5px;flex:0 0 auto;min-width:90px}
+.kv span{font-size:13.5px;color:var(--text2)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:56px 0 20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <span class="brand">W08 · D2</span>
+  <a href="#s1">可达性分析</a><a href="#s2">四种引用</a><a href="#s3">对象晋升</a>
+  <a href="#s4">收集器演进</a><a href="#s5">G1 模型</a><a href="#s6">GC 日志</a><a href="#s7">自测</a>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="kicker">JAVA 后端 · WEEK 08 · DAY 02</p>
+  <h1>垃圾<em>回收</em></h1>
+  <p class="lead">GC 是 JVM 面试的主战场。这一节要能讲清：<b>对象怎么被判死、四种引用各自什么时候回收、对象怎么一步步晋升、G1 的 Region 和 RSet 到底解决什么问题、日志里那串 "1234M-&gt;456M(2048M)" 每个数字是什么</b>。</p>
+  <div class="meta">
+    <span class="pill">W08 · D2</span><span class="pill">预计 <b>3.5 h</b></span><span class="pill">产出：<b>GC 日志解读笔记</b></span>
+  </div>
+</header>
+
+<section id="s1">
+  <p class="kicker">01 / REACHABILITY</p>
+  <h2>可达性分析：<em>谁该被回收</em></h2>
+  <p class="lead">JVM 判断对象能不能回收，<b>不看引用计数，看可达性分析</b>。这不是实现细节，是 HotSpot 从来没用过引用计数的根本原因。</p>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>引用计数的死穴：循环引用</h4>
+      <pre style="margin:8px 0 0"><span class="k">class</span> <span class="t">Node</span> { <span class="t">Node</span> next; }
+
+<span class="t">Node</span> a = <span class="k">new</span> <span class="t">Node</span>();
+<span class="t">Node</span> b = <span class="k">new</span> <span class="t">Node</span>();
+a.next = b;
+b.next = a;
+
+a = <span class="k">null</span>;
+b = <span class="k">null</span>;
+<span class="c">// 计数法下：两个对象计数都还是 1</span>
+<span class="c">// 但外部已无任何引用 → 永远回收不掉</span></pre>
+    </div>
+    <div class="card soft" style="margin:0">
+      <h4>为什么 HotSpot 不用引用计数</h4>
+      <div class="kv"><b>① 循环引用</b><span>上面这段代码就是死穴，必须额外引入循环检测算法，得不偿失</span></div>
+      <div class="kv"><b>② 维护开销</b><span>每次引用赋值都要增减计数，且要保证原子性，高频写场景下开销巨大</span></div>
+      <div class="kv"><b>③ 并发困难</b><span>多线程同时改引用，计数更新需要同步，容易成为瓶颈</span></div>
+    </div>
+  </div>
+
+  <h3>GC Roots 有哪几类</h3>
+  <p>可达性分析就是从这些根节点出发，沿着引用链遍历，<b>走不到的对象</b>才判定为可回收。</p>
+  <table>
+    <tr><th>#</th><th>GC Root</th><th>说明</th></tr>
+    <tr><td>1</td><td>虚拟机栈（栈帧局部变量表）中引用的对象</td><td>最核心的一类。方法参数、局部变量、临时对象</td></tr>
+    <tr><td>2</td><td>方法区中类静态属性引用的对象</td><td><code>static</code> 字段指向的对象，生命周期跟类一致</td></tr>
+    <tr><td>3</td><td>方法区中常量引用的对象</td><td>字符串常量池里的引用、<code>static final</code> 常量</td></tr>
+    <tr><td>4</td><td>本地方法栈中 JNI 引用的对象</td><td>native 方法里通过 JNI 持有的 Java 对象</td></tr>
+    <tr><td>5</td><td>被同步锁（synchronized / monitor）持有的对象</td><td>锁对象正被某线程持有，当然不能回收</td></tr>
+    <tr><td>6</td><td>JVM 内部引用</td><td>基本类型对应的 Class 对象、常驻异常对象（NPE、OOM）、系统类加载器、JMXBean、JVMTI 回调等</td></tr>
+  </table>
+
+  <div class="card">
+    <h4>不可达 = 一定被回收吗？不一定</h4>
+    <p>对象不可达后要经过<b>两次标记</b>：第一次标记并筛选（是否有必要执行 <code class="i">finalize()</code>），需要执行的放入 <b>F-Queue</b> 由 Finalizer 线程执行；如果在 <code class="i">finalize()</code> 里重新把自己挂到 GC Roots 上，就能"自救"。<b>但每个对象的 finalize 最多只会被调用一次</b>。</p>
+    <pre style="margin:8px 0 0"><span class="k">public class</span> <span class="t">Escape</span> {
+    <span class="k">static</span> <span class="t">Escape</span> SAVE;
+    <span class="k">protected void</span> <span class="m">finalize</span>() { SAVE = <span class="k">this</span>; }   <span class="c">// 自救成功，但只能救一次</span>
+}</pre>
+    <p style="margin-top:8px"><b>finalize 已被废弃</b>（JDK 9 标记 deprecated，JDK 18 标记 forRemoval），执行时机不确定、可能拖慢 GC，生产代码不要用，资源释放用 try-with-resources 或 Cleaner。</p>
+  </div>
+
+  <div class="card soft">
+    <h4>为什么要 STW，以及安全点</h4>
+    <div class="kv"><b>为什么停</b><span>GC 线程在遍历引用链时，如果用户线程还在改引用关系，就会出现"刚标记为存活的对象其实已经不可达"这类不一致，所以必须暂停所有用户线程（Stop The World）</span></div>
+    <div class="kv"><b>怎么快速停</b><span>靠 <b>OopMap</b>：JIT 在特定位置记录栈和寄存器里哪些偏移是引用，GC 直接查表，不用扫描整个栈</span></div>
+    <div class="kv"><b>在哪停</b><span><b>安全点（Safepoint）</b>：方法调用、循环跳转、异常跳转等位置。线程主动轮询"要不要停"的标志，而不是被强行挂起</span></div>
+    <div class="kv"><b>坑</b><span>可数循环（如 <code class="i">for (int i=0; i&lt;1_000_000_000; i++)</code>）内部没有安全点轮询，会导致 GC 迟迟进不去、STW 时间异常长。<b>用 <code class="i">long</code> 做循环变量可以规避</b>（int 循环会被 JIT 优化成可数循环）</span></div>
+  </div>
+</section>
+
+<section id="s2">
+  <p class="kicker">02 / REFERENCES</p>
+  <h2>四种<em>引用</em></h2>
+  <p class="lead">引用类型决定了对象在 GC 眼中的"分量"。面试常问的不是定义，而是<b>每种引用对应哪个类、什么时机回收、用来干什么</b>。</p>
+
+  <table>
+    <tr><th>类型</th><th>实现类</th><th>回收时机</th><th>get() 行为</th><th>典型用途</th></tr>
+    <tr><td class="no">强引用</td><td>无（<code>=</code> 赋值）</td><td>只要强引用还在，<b>永不回收</b>，宁可 OOM</td><td>正常返回</td><td>普通业务对象</td></tr>
+    <tr><td class="mid">软引用</td><td><code>SoftReference</code></td><td><b>内存不足</b>时、OOM 之前回收</td><td>可能为 null</td><td>图片缓存、本地缓存（内存敏感）</td></tr>
+    <tr><td class="mid">弱引用</td><td><code>WeakReference</code></td><td><b>下一次 GC 必回收</b>（不管内存够不够）</td><td>可能为 null</td><td>ThreadLocalMap 的 key、WeakHashMap、Guava Cache</td></tr>
+    <tr><td class="mid">虚引用</td><td><code>PhantomReference</code></td><td>随时可能被回收，回收后入队通知</td><td><b>永远返回 null</b></td><td>堆外内存释放（Cleaner）、对象回收监控</td></tr>
+  </table>
+
+  <pre><span class="c">// ① 强引用：最常见的引用，也是内存泄漏的根源</span>
+<span class="t">Object</span> strong = <span class="k">new</span> <span class="t">Object</span>();
+strong = <span class="k">null</span>;              <span class="c">// 断开强引用后，对象才可能被回收</span>
+
+<span class="c">// ② 软引用：内存不足才回收，适合做缓存</span>
+<span class="t">SoftReference</span>&lt;<span class="k">byte</span>[]&gt; soft = <span class="k">new</span> <span class="t">SoftReference</span>&lt;&gt;(<span class="k">new</span> <span class="k">byte</span>[<span class="n">1024</span> * <span class="n">1024</span>]);
+<span class="k">byte</span>[] data = soft.get();       <span class="c">// 可能为 null（已被回收）</span>
+<span class="c">// -XX:SoftRefLRUPolicyMSPerMB=1000：每 MB 空闲堆，软引用存活 1000ms</span>
+
+<span class="c">// ③ 弱引用：下次 GC 必回收</span>
+<span class="t">WeakReference</span>&lt;<span class="t">Object</span>&gt; weak = <span class="k">new</span> <span class="t">WeakReference</span>&lt;&gt;(<span class="k">new</span> <span class="t">Object</span>());
+System.out.println(weak.get());  <span class="c">// 可能是 null</span>
+
+<span class="c">// ④ 虚引用：get() 永远是 null，回收后进 ReferenceQueue</span>
+<span class="t">ReferenceQueue</span>&lt;<span class="t">Object</span>&gt; queue = <span class="k">new</span> <span class="t">ReferenceQueue</span>&lt;&gt;();
+<span class="t">PhantomReference</span>&lt;<span class="t">Object</span>&gt; phantom = <span class="k">new</span> <span class="t">PhantomReference</span>&lt;&gt;(<span class="k">new</span> <span class="t">Object</span>(), queue);
+System.out.println(phantom.get());   <span class="c">// 永远 null</span></pre>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>ThreadLocal 为什么用弱引用做 key</h4>
+      <p><code class="i">ThreadLocalMap.Entry</code> 继承 <code class="i">WeakReference&lt;ThreadLocal&lt;?&gt;&gt;</code>，<b>key 是弱引用，value 是强引用</b>。当外部不再持有 ThreadLocal 引用时，key 被 GC 回收，Entry 变成 <code class="i">key=null</code> 的"僵尸 Entry"——value 再也访问不到，却因为线程存活而无法回收。</p>
+      <p class="anno">所以必须在 finally 里 <code class="i">remove()</code>。线程池场景尤其严重：线程长期复用，泄漏会不断累积。</p>
+    </div>
+    <div class="card warn" style="margin:0">
+      <h4>两个容易答错的点</h4>
+      <div class="kv"><b>软引用不保证</b><span>"内存不足时软引用一定会被清"是错的。回收时机由 JVM 按 <code class="i">SoftRefLRUPolicyMSPerMB</code> 策略决定，只是发生在 OOM 之前，<b>不保证</b></span></div>
+      <div class="kv"><b>虚引用拿不到对象</b><span>它唯一的作用是"对象被回收时给我一个通知"，必须配合 ReferenceQueue 使用</span></div>
+    </div>
+  </div>
+
+  <div class="card tip">
+    <h4>ReferenceQueue 是干什么的</h4>
+    <p>软/弱/虚引用在创建时可以绑定一个引用队列。<b>当引用指向的对象被回收、引用本身被清除后，这个 Reference 对象会被放入队列</b>。程序通过 <code class="i">queue.poll()</code> 就能感知"某个对象已经没了"。<code class="i">DirectByteBuffer</code> 的堆外内存回收就是靠这个机制：<code class="i">Cleaner</code> 继承自 <code class="i">PhantomReference</code>，GC 后执行 <code class="i">Unsafe.freeMemory()</code>。强引用不会入队（没有对应的 Reference 对象）。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <p class="kicker">03 / PROMOTION</p>
+  <h2>对象<em>晋升</em>的全过程</h2>
+  <p class="lead">对象不是一出生就进老年代，也不是熬满 15 次 GC 才晋升。真实规则有五条，第四条和第五条是面试的分水岭。</p>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① 优先在 Eden 分配</b></p>
+        <div class="chain">
+          <div class="node on">new Object()</div><span class="arw">TLAB 指针碰撞 →</span>
+          <div class="node">Eden</div><span class="arw">Eden 满 →</span>
+          <div class="node bad">触发 Minor GC</div>
+        </div>
+        <p>绝大多数对象在 Eden 出生。分配走 TLAB，无锁指针碰撞，速度极快。Eden 空间耗尽时触发 <b>Minor GC</b>（也叫 Young GC）。</p>
+        <p class="anno">例外：大对象可能直接进老年代（见第 ④ 步）。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② 一次 Minor GC 后，存活对象进 Survivor，年龄 +1</b></p>
+        <div class="chain">
+          <div class="node">Eden + S0 存活对象</div><span class="arw">复制 →</span>
+          <div class="node on">S1</div><span class="arw">清空 Eden + S0 →</span>
+          <div class="node ok">S0 / S1 角色互换</div>
+        </div>
+        <p>Minor GC 用<b>复制算法</b>：把 Eden 和"正在用的 Survivor"里的存活对象一次性复制到另一块 Survivor，然后清空 Eden 和原 Survivor。每熬过一次，对象头里的 <b>age + 1</b>。</p>
+        <p class="anno">两个 Survivor 永远一个空、一个用，这是复制算法能用"一半空间换无碎片"的前提。所以新生代实际可用空间只有 Eden + 一个 Survivor = 90%。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ 年龄达到阈值，晋升老年代</b></p>
+        <pre style="margin:0"><span class="c">// 默认 15，但对象头 age 只有 4 bit，最大就是 15</span>
+-XX:MaxTenuringThreshold=<span class="n">15</span>   <span class="c">// G1 / Parallel 默认 15</span>
+<span class="c">// CMS 默认 6：因为 CMS 的 Survivor 更小、更怕频繁复制</span></pre>
+        <p>年龄达到阈值后，下一次 Minor GC 时对象直接被复制进老年代，不再进 Survivor。</p>
+        <p class="anno">参数只是<b>上限</b>。实际晋升年龄往往远小于 15，原因见第 ⑤ 步的动态年龄判定。</p>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ 大对象直接进老年代</b></p>
+        <pre style="margin:0">-XX:PretenureSizeThreshold=<span class="n">3m</span>   <span class="c">// 默认 0 = 不启用，且只对 Serial / ParNew 有效</span></pre>
+        <p>超过阈值的对象直接分配在老年代，<b>目的是避免在 Eden 和两个 Survivor 之间反复复制大块内存</b>——复制一个大数组的成本远高于直接放进老年代。</p>
+        <p><b>G1 的规则不同</b>：对象超过单个 Region 的 50% 就标记为 <b>Humongous</b>，分配在连续的 Humongous Region 中。这也是为什么 G1 下"大对象"更容易引发 Full GC。</p>
+        <p class="anno">还有一个常被忽略的机制：<b>空间分配担保</b>。Minor GC 前会检查老年代最大连续可用空间是否大于新生代所有对象总大小（或历次晋升的平均大小），不满足则先做一次 Full GC 再 Minor GC。</p>
+      </div>
+      <div data-step="5">
+        <p style="margin-top:0"><b>⑤ 动态年龄判定（最容易被忽略的一条）</b></p>
+        <p>HotSpot 不只看单个对象的年龄，还会看 Survivor 里的<b>年龄分布</b>：如果 Survivor 中<b>年龄 1 到 n 的对象大小总和超过 Survivor 空间的一半</b>（<code class="i">-XX:TargetSurvivorRatio=50</code>），那么年龄 <b>≥ n</b> 的对象就直接晋升，不用等到 15。</p>
+        <div class="chain">
+          <div class="node">age1: 30%</div>
+          <div class="node">age2: 25%</div>
+          <div class="node bad">累计 &gt; 50% → 阈值降为 2</div>
+          <div class="node ok">age≥2 全部晋升</div>
+        </div>
+        <p>这就是"<b>MaxTenuringThreshold=15，但对象两三次 GC 就进老年代了</b>"的真正原因。面试问"对象什么时候进老年代"，只答 15 次是不完整的。</p>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 5</span></div>
+  </div>
+
+  <div class="card warn">
+    <h4>晋升失败的连锁反应</h4>
+    <p>Minor GC 时如果 Survivor 放不下（<code class="i">-XX:TargetSurvivorRatio</code> 设置不当或存活率突增），对象会<b>直接进入老年代</b>；如果老年代也放不下，就触发 <b>Full GC</b>。这就是"<b>晋升失败（Promotion Failed）</b>"，也是 G1 退化成 Full GC 的常见原因之一。日志里看到 <code class="i">to-space exhausted</code> 或 <code class="i">Evacuation Failure</code>，基本就是这个问题。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <p class="kicker">04 / COLLECTORS</p>
+  <h2>垃圾收集器的<em>演进</em></h2>
+  <p class="lead">收集器的演进主线是：<b>从单线程到多线程，从"只分代"到"分区 + 可预测停顿"，再到"几乎不停顿"</b>。答题时按这个线索串，比背表格更有说服力。</p>
+
+  <table>
+    <tr><th>收集器</th><th>作用区域</th><th>算法</th><th>线程 / STW</th><th>适用堆</th><th>状态与默认</th></tr>
+    <tr><td><code>Serial</code></td><td>新生代</td><td>复制</td><td>单线程，全程 STW</td><td>几十 MB ~ 一两百 MB</td><td>Client 模式默认（JDK 8 client）</td></tr>
+    <tr><td><code>ParNew</code></td><td>新生代</td><td>复制</td><td>多线程，STW</td><td>中小堆</td><td>CMS 的固定搭档，JDK 14 随 CMS 移除</td></tr>
+    <tr><td><code>Parallel Scavenge</code></td><td>新生代</td><td>复制</td><td>多线程，STW</td><td>中小堆</td><td><b>JDK 8 Server 默认</b>，吞吐量优先</td></tr>
+    <tr><td><code>Serial Old</code></td><td>老年代</td><td>标记-整理</td><td>单线程，STW</td><td>小堆</td><td>CMS 的兜底方案（Concurrent Mode Failure 时启用）</td></tr>
+    <tr><td><code>Parallel Old</code></td><td>老年代</td><td>标记-整理</td><td>多线程，STW</td><td>中小堆</td><td>JDK 8 默认搭配 Parallel Scavenge</td></tr>
+    <tr><td><code>CMS</code></td><td>老年代</td><td>标记-清除</td><td><b>并发</b>，仅初始/重新标记 STW</td><td>中小堆，追求低延迟</td><td>JDK 9 废弃，<b>JDK 14 移除</b></td></tr>
+    <tr><td><code>G1</code></td><td>整堆（分区）</td><td>复制 + 标记-整理</td><td>并发标记，STW 可预测</td><td>4 GB ~ 64 GB</td><td><b>JDK 9+ 默认</b></td></tr>
+    <tr><td><code>ZGC</code></td><td>整堆（JDK 21 起分代）</td><td>染色指针 + 读屏障</td><td>并发，停顿 <b>&lt; 1 ms</b></td><td>8 MB ~ 16 TB</td><td>JDK 11 实验，JDK 15 转正，JDK 21 分代</td></tr>
+  </table>
+
+  <div class="card">
+    <h4>CMS 的四阶段（常考，但别当主力方案）</h4>
+    <div class="kv"><b>① 初始标记</b><span class="mid">STW</span>　只标记 GC Roots 直接关联的对象，速度极快</div>
+    <div class="kv"><b>② 并发标记</b><span class="ok">并发</span>　从直接关联对象开始遍历整个引用链，耗时最长，可与用户线程并行</div>
+    <div class="kv"><b>③ 重新标记</b><span class="mid">STW</span>　修正并发标记期间因用户线程继续运行导致的变动（<b>增量更新</b> + 写屏障）</div>
+    <div class="kv"><b>④ 并发清除</b><span class="ok">并发</span>　清除死亡对象，用<b>标记-清除</b>而不是整理，所以会产生内存碎片</div>
+    <p style="margin-top:10px"><b>三个硬伤</b>：① 并发阶段占用 CPU，拖慢业务；② 浮动垃圾（并发清除时用户线程新产生的垃圾只能下次回收），需要预留空间，容易 <b>Concurrent Mode Failure</b> 退化成 Serial Old 单线程 Full GC；③ 碎片化，大对象分配失败后被迫 Full GC。</p>
+  </div>
+
+  <div class="card tip">
+    <h4>怎么查当前用的是哪个收集器</h4>
+    <pre style="margin:8px 0 0"><span class="c">// 打印 JVM 启动时自动选择的参数</span>
+<span class="t">java</span> -XX:+PrintCommandLineFlags -version
+
+<span class="c">// JDK 8 Server 典型输出</span>
+<span class="c">// -XX:InitialHeapSize=... -XX:MaxHeapSize=... -XX:+UseParallelGC</span>
+
+<span class="c">// JDK 9+ 默认</span>
+<span class="c">// -XX:+UseG1GC</span></pre>
+    <p class="anno" style="margin-top:8px">JDK 8 还有一条分水岭：<b>Server 模式（≥2 核 &amp; ≥2G 内存）默认 Parallel，Client 模式默认 Serial</b>。容器里内存小的时候，JDK 8 可能真的跑的是 Serial。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <p class="kicker">05 / G1</p>
+  <h2>G1：<em>分区</em>与可预测停顿</h2>
+  <p class="lead">G1 的核心不是"分代"，而是<b>把堆切成小块，每次只挑垃圾最多的几块回收</b>——Garbage First 的名字就是这么来的。</p>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>Region 划分</h4>
+      <div class="kv"><b>数量</b><span>约 <b>2048</b> 个 Region</span></div>
+      <div class="kv"><b>大小</b><span><b>1 ~ 32 MB</b>，且必须是 2 的幂；由堆大小 ÷ 2048 向上取整决定，可用 <code class="i">-XX:G1HeapRegionSize</code> 指定</span></div>
+      <div class="kv"><b>举例</b><span><code class="i">-Xmx16g</code> → 16G ÷ 2048 = 8MB/Region</span></div>
+      <div class="kv"><b>Humongous</b><span>对象 &gt; Region 的 50% 即为大对象，占用连续的 Humongous Region</span></div>
+    </div>
+    <div class="card soft" style="margin:0">
+      <h4>逻辑分代，物理分区</h4>
+      <p>Region 在物理上大小相同、地位平等，但每个 Region 在任意时刻被标记为 <b>Eden / Survivor / Old / Humongous / 空闲</b>。所以"新生代"在 G1 里不是一块连续内存，而是一组 Region 的集合，数量可以动态变化。</p>
+      <p class="anno">这也解释了为什么 G1 不需要一整块连续空间做复制——每次回收只需准备若干空闲 Region 作为目标。</p>
+    </div>
+  </div>
+
+  <h3>三种回收模式</h3>
+  <table>
+    <tr><th>模式</th><th>触发条件</th><th>回收范围</th><th>停顿</th></tr>
+    <tr><td><code>Young GC</code></td><td>Eden 的 Region 耗尽</td><td>全部年轻代 Region</td><td>STW，多线程并行复制</td></tr>
+    <tr><td><code>Mixed GC</code></td><td>老年代占用达到 <code>-XX:InitiatingHeapOccupancyPercent=45</code>（默认 45%）后启动<b>并发标记</b>，标记完成开始</td><td>全部年轻代 + <b>部分</b>垃圾比例高的老年代 Region</td><td>STW，分多次做完（<code>-XX:G1MixedGCCountTarget=8</code>）</td></tr>
+    <tr><td><code>Full GC</code></td><td>复制失败 / 晋升失败 / 元空间耗尽等退化场景</td><td>整堆</td><td>JDK 10 前单线程，<b>JDK 10+ 并行</b>（JEP 307）</td></tr>
+  </table>
+
+  <div class="card warn">
+    <h4>Mixed GC 不是"回收所有老年代"</h4>
+    <p>它只回收<b>垃圾比例高</b>的那部分老年代 Region（按"回收价值 = 垃圾大小 ÷ 回收成本"排序），分 8 次左右做完。所以 Mixed GC 之后老年代占用只是下降一部分，这是正常的。<b>如果连续多次 Mixed GC 后老年代还在涨，才说明有内存泄漏或晋升速度过快。</b></p>
+  </div>
+
+  <h3>RSet 与 Card Table：跨 Region 引用怎么处理</h3>
+  <div class="kv"><b>问题</b><span>回收单个 Region 时，怎么知道"还有谁在引用这个 Region 里的对象"？如果扫描整个堆，分区就失去了意义</span></div>
+  <div class="kv"><b>RSet</b><span>每个 Region 维护一份 <b>Remembered Set</b>，记录"哪些其他 Region 有指针指向我"。回收时只扫 RSet，不用扫全堆</span></div>
+  <div class="kv"><b>Card Table</b><span>把堆按 <b>512 字节</b>划分为一张张卡（Card），卡的脏标记用位图表示。对象引用被修改时，<b>写屏障（post-write barrier）</b>把对应卡标记为 dirty</span></div>
+  <div class="kv"><b>Refinement</b><span>并发 Refinement 线程消费脏卡队列，把"哪个 Region 指向我"更新进 RSet。这就是 <code class="i">Update RS</code> / <code class="i">Scan RS</code> 两个日志阶段的来源</span></div>
+  <div class="kv"><b>代价</b><span>RSet 通常占堆的 <b>5% ~ 10%</b>（极端场景更多），这是 G1 的固有开销；写屏障也带来少量性能损耗</span></div>
+
+  <div class="card">
+    <h4>停顿预测模型：-XX:MaxGCPauseMillis 到底怎么生效</h4>
+    <p>G1 会记录每次回收的耗时，用<b>衰减平均</b>（近期数据权重更高）维护一个"回收 N 个 Region 大概要多久"的模型。每次 Young/Mixed GC 时：</p>
+    <ol>
+      <li>设定目标停顿 <code class="i">-XX:MaxGCPauseMillis=200</code>（默认 200ms，<b>是目标不是硬保证</b>）</li>
+      <li>按历史数据预测"在预算内最多能回收多少个 Region"</li>
+      <li>在这些 Region 里优先挑<b>垃圾占比最高</b>的（Garbage First）</li>
+    </ol>
+    <p class="anno">副作用：如果把目标设得极小（比如 10ms），G1 会不断缩小新生代、增加 GC 频率，反而降低吞吐。<b>200ms 是经验值，不要随意调到 50ms 以下。</b></p>
+  </div>
+
+  <h3>G1 常用参数</h3>
+  <table>
+    <tr><th>参数</th><th>默认</th><th>说明</th></tr>
+    <tr><td><code>-XX:MaxGCPauseMillis</code></td><td><b>200</b></td><td>目标停顿时间（ms），软目标</td></tr>
+    <tr><td><code>-XX:G1HeapRegionSize</code></td><td>堆/2048，取 2 的幂</td><td>Region 大小，1~32MB</td></tr>
+    <tr><td><code>-XX:InitiatingHeapOccupancyPercent</code></td><td><b>45</b></td><td>老年代占用达到堆的 45% 启动并发标记。调大 → Mixed GC 更晚、更集中</td></tr>
+    <tr><td><code>-XX:G1NewSizePercent</code></td><td><b>5</b></td><td>年轻代最小占比</td></tr>
+    <tr><td><code>-XX:G1MaxNewSizePercent</code></td><td><b>60</b></td><td>年轻代最大占比</td></tr>
+    <tr><td><code>-XX:G1MixedGCCountTarget</code></td><td><b>8</b></td><td>一轮 Mixed GC 分几次做完</td></tr>
+    <tr><td><code>-XX:G1HeapWastePercent</code></td><td><b>5</b></td><td>可容忍的垃圾占比，低于此值不再发起 Mixed GC</td></tr>
+    <tr><td><code>-XX:G1MixedGCLiveThresholdPercent</code></td><td><b>85</b></td><td>存活率高于 85% 的老年代 Region 不放进 CSet（回收不划算）</td></tr>
+  </table>
+
+  <div class="card soft">
+    <h4>并发标记怎么保证不漏标：SATB</h4>
+    <p>G1 用 <b>SATB（Snapshot At The Beginning）</b>：以并发标记开始那一刻的对象图为快照。用户线程修改引用时，写屏障把<b>被覆盖的旧引用</b>记录下来（放进 SATB 队列），标记线程把这些旧引用当作存活处理，从而保证"快照时刻活着的对象"不会被漏标。代价是<b>浮动垃圾</b>——标记期间新产生的垃圾要等下一轮。</p>
+    <p class="anno">对比：CMS 用"增量更新"，记录的是<b>新引用</b>，在重新标记阶段重新扫描。两者解决的是同一个"对象消失"问题，方向相反。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <p class="kicker">06 / GC LOG</p>
+  <h2>GC 日志<em>逐段解读</em></h2>
+  <p class="lead">看日志是线上排查的硬技能。这一节把一行 G1 日志拆到每个数字，再把详细阶段日志过一遍。</p>
+
+  <pre><span class="c">// 最核心的一行（JDK 8 G1）</span>
+<span class="c">// [GC pause (G1 Evacuation Pause) (young) 1234M-&gt;456M(2048M), 0.0234 secs]</span>
+
+<span class="c">// 完整版（带阶段明细）</span>
+<span class="n">2019-05-20T10:12:33.421+0800</span>: <span class="n">12.345</span>: [GC pause (G1 Evacuation Pause) (young), <span class="n">0.0234567</span> secs]
+   [Parallel Time: <span class="n">18.2</span> ms, GC Workers: <span class="n">8</span>]
+      [GC Worker Start (ms): Min: <span class="n">12345.1</span>, Avg: <span class="n">12345.2</span>, Max: <span class="n">12345.4</span>, Diff: <span class="n">0.3</span>]
+      [Ext Root Scanning (ms): Min: <span class="n">0.0</span>, Avg: <span class="n">0.6</span>, Max: <span class="n">1.1</span>, Diff: <span class="n">1.1</span>]
+      [Update RS (ms): Min: <span class="n">0.0</span>, Avg: <span class="n">1.2</span>, Max: <span class="n">2.0</span>, Diff: <span class="n">2.0</span>]
+         [Processed Buffers: Min: <span class="n">0</span>, Avg: <span class="n">3.1</span>, Max: <span class="n">9</span>, Diff: <span class="n">9</span>]
+      [Scan RS (ms): Min: <span class="n">0.0</span>, Avg: <span class="n">0.3</span>, Max: <span class="n">0.6</span>, Diff: <span class="n">0.6</span>]
+      [Object Copy (ms): Min: <span class="n">12.1</span>, Avg: <span class="n">14.3</span>, Max: <span class="n">15.9</span>, Diff: <span class="n">3.8</span>]
+   [Code Root Fixup: <span class="n">0.2</span> ms]
+   [Clear CT: <span class="n">0.1</span> ms]
+   [Other: <span class="n">2.1</span> ms]
+      [Choose CSet: <span class="n">0.0</span> ms]
+      [Ref Proc: <span class="n">1.2</span> ms]
+      [Free CSet: <span class="n">0.3</span> ms]
+   [Eden: <span class="n">512.0M</span>(<span class="n">512.0M</span>)-&gt;<span class="n">0.0B</span>(<span class="n">480.0M</span>) Survivors: <span class="n">0.0B</span>-&gt;<span class="n">32.0M</span> Heap: <span class="n">1234.0M</span>(<span class="n">2048.0M</span>)-&gt;<span class="n">456.0M</span>(<span class="n">2048.0M</span>)]
+ [Times: user=<span class="n">0.18</span> sys=<span class="n">0.00</span>, real=<span class="n">0.02</span> secs]</pre>
+
+  <table>
+    <tr><th>片段</th><th>含义</th></tr>
+    <tr><td><code>[GC pause ... (young)</code></td><td>一次<b>年轻代</b> Evacuation Pause（疏散/复制）。<b>不是 Full GC</b>，别看到 "GC pause" 就以为世界末日</td></tr>
+    <tr><td><code>1234M-&gt;456M(2048M)</code></td><td>回收前堆已用 <b>1234MB</b> → 回收后 <b>456MB</b>，括号里 <b>2048MB</b> 是堆总容量。本次腾出 778MB</td></tr>
+    <tr><td><code>0.0234 secs</code></td><td>这次 STW 停顿的<b>总时长</b>（秒），不是整个 GC 周期</td></tr>
+    <tr><td><code>Parallel Time: 18.2 ms, GC Workers: 8</code></td><td>8 个并行 GC 线程实际干活 18.2ms。比总停顿短，是因为还有 Choose CSet、Ref Proc 等串行阶段</td></tr>
+    <tr><td><code>GC Worker Start Diff</code></td><td>各 GC 线程启动时间差。差值大说明 CPU 被抢占或核数不足</td></tr>
+    <tr><td><code>Ext Root Scanning</code></td><td>扫描 GC Roots（栈、静态变量等）。突然变大往往是元数据/类加载问题</td></tr>
+    <tr><td><code>Update RS</code></td><td>处理脏卡队列、更新 RSet。<b>Free CSet 前必须做完</b>，否则跨 Region 引用会漏</td></tr>
+    <tr><td><code>Scan RS</code></td><td>扫描 RSet，找出指向 CSet 的跨 Region 引用</td></tr>
+    <tr><td><code>Object Copy</code></td><td>复制存活对象到新 Region。<b>通常是最大头</b>，也是停顿时间的主导因素</td></tr>
+    <tr><td><code>Clear CT / Free CSet</code></td><td>清理卡表、释放 CSet 里的 Region</td></tr>
+    <tr><td><code>Eden: 512M(512M)-&gt;0B(480M)</code></td><td>Eden 回收前 512MB（容量 512MB）→ 回收后 0，<b>下次容量调整为 480MB</b>（G1 在动态收缩年轻代）</td></tr>
+    <tr><td><code>Survivors: 0.0B-&gt;32.0M</code></td><td>存活对象 32MB 复制进了 Survivor</td></tr>
+    <tr><td><code>Times: user=0.18 sys=0.00 real=0.02</code></td><td><code>user</code> 所有 GC 线程 CPU 时间累加；<code>real</code> 墙钟时间。<b>real &lt; user 说明确实并行</b>；若 real ≈ user 说明退化成串行</td></tr>
+  </table>
+
+  <div class="card">
+    <h4>JDK 9+ 统一日志（格式完全不同，别拿旧资料套）</h4>
+    <pre style="margin:8px 0 0"><span class="c">// 启动参数</span>
+-Xlog:gc*:file=/data/logs/gc.log:time,uptime,level,tags
+
+<span class="c">// 一行式</span>
+[<span class="n">2024-05-20T10:12:33.421+0800</span>][info][gc] GC(<span class="n">42</span>) Pause Young (Normal) (G1 Evacuation Pause) <span class="n">1234M</span>-&gt;<span class="n">456M</span>(<span class="n">2048M</span>) <span class="n">23.412ms</span>
+[<span class="n">2024-05-20T10:12:33.445+0800</span>][info][gc,cpu] GC(<span class="n">42</span>) User=<span class="n">0.18s</span> Sys=<span class="n">0.00s</span> Real=<span class="n">0.02s</span></pre>
+    <p style="margin-top:8px"><code class="i">GC(42)</code> 是第 42 次 GC 的编号，排查时可以按编号对齐同一轮的各条日志；<code class="i">(Normal)</code> 表示非 System.gc() 等外部强制触发；<b>JDK 9+ 不再有 <code class="i">-XX:+PrintGCDetails</code></b>，别在 JDK 17 上找这个参数。</p>
+  </div>
+
+  <div class="card tip">
+    <h4>日志怎么看出问题</h4>
+    <div class="kv"><b>① 停顿</b><span>Young GC 平均停顿应 &lt; MaxGCPauseMillis；偶发尖刺看是否撞上 Mixed GC 或大对象分配</span></div>
+    <div class="kv"><b>② 频率</b><span>Young GC 过频（如每秒多次）说明新生代太小或分配速率过高</span></div>
+    <div class="kv"><b>③ 老年代趋势</b><span>连续多次 Mixed GC 后 <code class="i">Heap</code> 回收后值仍持续上涨 → 疑似泄漏，转 jmap/jcmd 分析</span></div>
+    <div class="kv"><b>④ Full GC</b><span>任何一次 Full GC 都值得追原因：<code class="i">to-space exhausted</code>、<code class="i">Evacuation Failure</code>、<code class="i">Metadata GC Threshold</code></span></div>
+  </div>
+</section>
+
+<section id="s7">
+  <p class="kicker">07 / SELF CHECK</p>
+  <h2>今天的<em>自测</em></h2>
+  <details><summary>为什么不用引用计数？</summary><p>无法解决循环引用（两个对象互相引用时计数永远不为 0），且每次引用赋值都要维护计数、保证原子性，并发场景开销大。HotSpot 采用可达性分析。</p></details>
+  <details><summary>GC Roots 有哪几类？</summary><p>虚拟机栈中引用的对象、方法区静态属性引用的对象、方法区常量引用的对象、本地方法栈 JNI 引用的对象、同步锁持有的对象、JVM 内部引用（基本类型 Class、常驻异常、系统类加载器等）。</p></details>
+  <details><summary>不可达的对象一定会被回收吗？</summary><p>不一定。要经过两次标记，第一次标记后会判断是否需要执行 finalize()，对象可以在 finalize() 里重新挂到引用链上自救。但 finalize 最多执行一次，且已被废弃。</p></details>
+  <details><summary>四种引用分别什么时候回收？</summary><p>强引用永不主动回收（宁可 OOM）；软引用在内存不足、OOM 之前回收；弱引用下次 GC 必回收；虚引用随时可回收且 get() 永远返回 null，靠 ReferenceQueue 感知回收。</p></details>
+  <details><summary>ThreadLocal 为什么会内存泄漏？</summary><p>ThreadLocalMap 的 Entry key 是弱引用、value 是强引用。key 被 GC 后 Entry 变成 key=null，value 无法访问却因线程存活而回收不掉。必须在使用完后 remove()。</p></details>
+  <details><summary>对象晋升老年代有哪几种情况？</summary><p>① 年龄达到 MaxTenuringThreshold（默认 15）；② 大对象超过 PretenureSizeThreshold 直接进老年代；③ 动态年龄判定：Survivor 中年龄 1~n 的对象总和超过一半（TargetSurvivorRatio=50），则 ≥n 的直接晋升；④ Survivor 放不下时直接进老年代。</p></details>
+  <details><summary>为什么 MaxTenuringThreshold=15，对象却往往几次 GC 就晋升了？</summary><p>因为动态年龄判定：Survivor 中低年龄对象总大小超过 TargetSurvivorRatio（默认 50%）时，会临时把晋升阈值降到对应年龄。参数只是上限。</p></details>
+  <details><summary>G1 的 Region 有多大？有多少个？</summary><p>约 2048 个，每个 1~32MB 且为 2 的幂，由堆大小 ÷2048 决定。对象超过 Region 一半即为 Humongous，占用连续 Region。</p></details>
+  <details><summary>RSet 和 Card Table 解决什么问题？</summary><p>解决跨 Region 引用：回收单个 Region 时，通过 RSet 知道哪些 Region 指向自己，不必扫描整个堆。Card Table 按 512 字节分卡，写屏障把被修改的引用所在卡标脏，再由 Refinement 线程更新 RSet。代价是 RSet 占堆约 5%~10%。</p></details>
+  <details><summary>Mixed GC 会回收所有老年代吗？</summary><p>不会。它回收全部年轻代 + 一部分垃圾比例高的老年代 Region，按回收价值排序，分 G1MixedGCCountTarget（默认 8）次完成，并受 G1HeapWastePercent=5、G1MixedGCLiveThresholdPercent=85 约束。</p></details>
+  <details><summary>[GC pause ... 1234M-&gt;456M(2048M), 0.0234 secs] 每个数字什么意思？</summary><p>回收前堆已用 1234MB，回收后 456MB，堆总容量 2048MB，本次 STW 停顿 0.0234 秒。前面 (young) 表示这是年轻代回收，不是 Full GC。</p></details>
+  <details><summary>CMS 和 G1 分别用什么方式解决并发标记的漏标？</summary><p>CMS 用增量更新：记录新插入的引用，在重新标记阶段重新扫描这些引用的目标。G1 用 SATB：记录被覆盖的旧引用，按快照标记，代价是产生浮动垃圾。</p></details>
+
+  <div class="card tip" style="margin-top:26px">
+    <h4>D2 完成标准</h4>
+    <ul>
+      <li>能默写六类 GC Roots，并说清引用计数为什么不行</li>
+      <li>能说出四种引用的回收时机和各自的一个真实用途</li>
+      <li>能完整讲出对象晋升的五条规则，尤其是动态年龄判定</li>
+      <li>能按"单线程 → 多线程 → 并发 → 分区 → 染色指针"讲清收集器演进</li>
+      <li>能解释 G1 的 Region、Humongous、RSet、SATB 和 200ms 停顿模型</li>
+      <li>给一行 GC 日志能逐段翻译，并判断这次 GC 是否健康</li>
+    </ul>
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">全中 → 进 D3（类加载机制）。</p>
+  </div>
+</section>
+
+<footer>W08 · D2 · 垃圾回收　|　本页离线可用，直接双击打开</footer>
+</main>
+
+<script>
+const bar=document.getElementById('bar');
+addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(scrollY/Math.max(1,h)*100)+'%';},{passive:true});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.06});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-stepper]').forEach(root=>{
+  const stage=root.querySelector('.stage');
+  const items=[...stage.querySelectorAll('[data-step]')];
+  if(!items.length)return;
+  const max=Math.max(...items.map(i=>+i.dataset.step));
+  const idxEl=root.querySelector('.idx');
+  const bP=root.querySelector('[data-act="prev"]'),bN=root.querySelector('[data-act="next"]'),
+        bL=root.querySelector('[data-act="play"]'),bR=root.querySelector('[data-act="reset"]');
+  let cur=0,timer=null;
+  function render(){items.forEach(el=>el.classList.toggle('on',+el.dataset.step<=cur));
+    idxEl.textContent=cur+' / '+max;bP.disabled=cur===0;bN.disabled=cur===max;if(cur===max)stop();}
+  function go(n){cur=Math.max(0,Math.min(max,n));render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}bL.textContent='▶ 播放';}
+  function play(){if(timer){stop();return;}if(cur>=max)cur=0;bL.textContent='❚❚ 暂停';
+    timer=setInterval(()=>{if(cur>=max){stop();return;}go(cur+1);},1600);go(cur+1);}
+  bP.onclick=()=>{stop();go(cur-1);};bN.onclick=()=>{stop();go(cur+1);};
+  bL.onclick=play;bR.onclick=()=>{stop();go(0);};render();
+});
+</script>
+</body>
+</html>

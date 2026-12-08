@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W07 · D7 · 周复盘</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1728;--panel2:#101c31;--line:rgba(151,171,209,.15);--line2:rgba(151,171,209,.28);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#fbbf24;--c2:#fde68a;--green:#3ddc97;--cyan:#22d3ee;--violet:#a78bfa;--rose:#fb7185;--amber:#f59e0b;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(251,191,36,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.07),transparent 62%);background-attachment:fixed}
+a{color:inherit}::selection{background:var(--c);color:#1a1203}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--c),var(--violet));box-shadow:0 0 14px rgba(251,191,36,.7)}
+nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:10px clamp(14px,3vw,40px);backdrop-filter:blur(18px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--c);font-weight:700;white-space:nowrap;margin-right:10px}
+nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(14px,3vw,40px) 90px}
+section{padding:52px 0 8px;opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+section.in{opacity:1;transform:none}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 8px}
+h2{font-size:clamp(23px,2.4vw,31px);margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h2 em{font-style:normal;color:var(--c)}
+.lead{color:var(--muted);margin:0 0 22px;max-width:780px;font-size:14.5px}
+h3{font-size:17px;margin:30px 0 10px;color:var(--text)}
+h3::before{content:"";display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:-1px}
+p{margin:10px 0;color:var(--text2)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}li{margin:5px 0}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(251,191,36,.13);color:var(--c2);padding:1px 6px;border-radius:5px;border:1px solid rgba(251,191,36,.2)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.card.soft{background:rgba(255,255,255,.022)}
+.card.warn{border-color:rgba(251,113,133,.3);background:linear-gradient(160deg,rgba(251,113,133,.09),transparent)}
+.card.tip{border-color:rgba(61,220,151,.28);background:linear-gradient(160deg,rgba(61,220,151,.08),transparent)}
+.card h4{margin:0 0 8px;font-size:14.5px;color:var(--text)}
+pre{background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0;color:#c9d6ee}
+.k{color:#ff9ec7}.t{color:#7dd3fc}.s{color:#a5e887}.c{color:#5d6a83;font-style:italic}.n{color:#ffb454}.m{color:#c4b5fd}
+.anno{display:inline-block;color:var(--faint);font-size:11.5px}
+header.hero{padding:60px 0 20px}
+.hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--c),var(--c2) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--muted)}
+.pill b{color:var(--c);font-weight:700}
+.stepper{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.stage{padding:24px 20px;min-height:140px;position:relative}
+.ctrl{display:flex;gap:8px;align-items:center;padding:10px 15px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl .idx{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+[data-step]{display:none}
+[data-step].on{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.node{border:1px solid var(--line2);border-radius:9px;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:11.5px;transition:.35s;text-align:center;line-height:1.5}
+.node b{display:block;color:var(--c);font-size:11px}
+.node small{color:var(--faint);font-size:10px}
+.node.on{border-color:var(--c);box-shadow:0 0 20px rgba(251,191,36,.22)}
+.node.ok{border-color:var(--green);background:rgba(61,220,151,.1)}
+.node.bad{border-color:var(--rose);background:rgba(251,113,133,.12)}
+.arw{color:var(--faint);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:rgba(255,255,255,.04);color:var(--text);font-weight:600;font-size:12.5px}
+td{color:var(--text2)}
+td code{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.ok{color:var(--green)}.no{color:var(--rose)}.mid{color:var(--amber)}
+details{border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin:9px 0;background:rgba(255,255,255,.022)}
+details[open]{border-color:rgba(251,191,36,.38);background:rgba(251,191,36,.06)}
+summary{cursor:pointer;font-size:14px;color:var(--text2);list-style:none;display:flex;gap:10px;align-items:flex-start}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--c);color:var(--c);font-size:11px;display:grid;place-items:center;font-family:var(--mono);margin-top:3px}
+details p{padding-left:29px;margin:8px 0 2px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}
+.kv b{color:var(--c2);font-family:var(--mono);font-size:12.5px;flex:0 0 auto;min-width:90px}
+.kv span{font-size:13.5px;color:var(--text2)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:56px 0 20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <span class="brand">W07 · D7</span>
+  <a href="#s1">知识串联</a><a href="#s2">自检表</a><a href="#s3">快问快答</a><a href="#s4">下周预告</a>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="kicker">JAVA 后端 · WEEK 07 · DAY 07</p>
+  <h1>周<em>复盘</em></h1>
+  <p class="lead">六天下来，知识点是散的。今天只做一件事：<b>把它们串成一条能自己讲出来的链</b>。能顺着这条链从"线程怎么跑"讲到"变量怎么隔离"，并发这关才算过。</p>
+  <div class="meta">
+    <span class="pill">W07 · D7</span><span class="pill">预计 <b>2 h</b></span><span class="pill">产出：<b>一张能默画的脑图</b></span>
+  </div>
+</header>
+
+<section id="s1">
+  <p class="kicker">01 / CHAIN</p>
+  <h2>六天，<em>一条链</em></h2>
+  <p class="lead">每按一次"下一步"，就补上一环。六环齐了，就是完整的一段面试回答。</p>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <div class="chain">
+          <div class="node on">D1 线程怎么跑</div>
+          <span class="arw">→ 共享？→</span>
+          <div class="node" style="opacity:.35">D2 变量</div>
+          <div class="node" style="opacity:.35">D3 互斥</div>
+          <div class="node" style="opacity:.35">D4 管理</div>
+          <div class="node" style="opacity:.35">D5 无锁</div>
+          <div class="node" style="opacity:.35">D6 隔离</div>
+        </div>
+        <p style="margin-top:0"><b>D1 · 线程怎么跑</b></p>
+        <p>线程是 CPU 调度的最小单位。Java 里就 6 个状态，<code class="i">start()</code> 之后 RUNNABLE，抢锁失败 BLOCKED，<code class="i">wait/join/park</code> 进 WAITING。停止只有一条路：<b>协作式中断</b>——<code class="i">interrupt()</code> 只置标志，线程自己检查。</p>
+        <p class="anno">这一环的作用：先确认"并发的基本单位"和"怎么优雅退出"，后面所有机制都建立在这上面。</p>
+      </div>
+      <div data-step="2">
+        <div class="chain">
+          <div class="node ok">D1 线程怎么跑</div>
+          <span class="arw">→ 共享？→</span>
+          <div class="node on">D2 变量怎么共享</div>
+          <span class="arw">→</span>
+          <div class="node" style="opacity:.35">D3 互斥</div>
+          <div class="node" style="opacity:.35">D4 管理</div>
+          <div class="node" style="opacity:.35">D5 无锁</div>
+          <div class="node" style="opacity:.35">D6 隔离</div>
+        </div>
+        <p style="margin-top:0"><b>D2 · 变量怎么共享（JMM / volatile）</b></p>
+        <p>线程有工作内存，共享变量要经过主内存，于是出现<b>可见性、有序性</b>问题。volatile 靠内存屏障保证可见性和禁止重排，<b>但不保证原子性</b>（<code class="i">i++</code> 依然是三步）。happens-before 是判断"要不要加同步"的理论依据。</p>
+        <p class="anno">经典落点：DCL 单例为什么必须给 instance 加 volatile。</p>
+      </div>
+      <div data-step="3">
+        <div class="chain">
+          <div class="node ok">D1 线程怎么跑</div>
+          <span class="arw">→</span>
+          <div class="node ok">D2 变量怎么共享</div>
+          <span class="arw">→ 怎么保证原子？→</span>
+          <div class="node on">D3 怎么互斥</div>
+          <div class="node" style="opacity:.35">D4 管理</div>
+          <div class="node" style="opacity:.35">D5 无锁</div>
+          <div class="node" style="opacity:.35">D6 隔离</div>
+        </div>
+        <p style="margin-top:0"><b>D3 · 怎么互斥（synchronized / 锁升级）</b></p>
+        <p>synchronized 锁的是对象：<b>方法锁 this、静态方法锁 Class</b>。底层是对象头 Mark Word + monitor（重量级锁指向 ObjectMonitor，涉及用户态/内核态切换）。为省这个开销有了锁升级：<b>无锁 → 偏向锁 → 轻量级锁（CAS 自旋）→ 重量级锁</b>。</p>
+        <p class="anno">高频追问：偏向锁在 JDK 15 被废弃（默认关闭）、JDK 18 移除——因为撤销偏向锁的 STW 成本高于收益。</p>
+      </div>
+      <div data-step="4">
+        <div class="chain">
+          <div class="node ok">D1 线程怎么跑</div>
+          <span class="arw">→</span>
+          <div class="node ok">D2 变量怎么共享</div>
+          <span class="arw">→</span>
+          <div class="node ok">D3 怎么互斥</div>
+          <span class="arw">→ 线程太多？→</span>
+          <div class="node on">D4 怎么管理</div>
+          <div class="node" style="opacity:.35">D5 无锁</div>
+          <div class="node" style="opacity:.35">D6 隔离</div>
+        </div>
+        <p style="margin-top:0"><b>D4 · 怎么管理（AQS / 线程池）</b></p>
+        <p>AQS 用一个 <code class="i">volatile int state</code> 表示锁状态，抢不到就进 CLH 双向队列 <code class="i">park()</code>；ReentrantLock、Semaphore、CountDownLatch 都基于它。线程池则是"<b>核心线程 → 队列 → 最大线程 → 拒绝策略</b>"这四级漏斗，队列一定不能无界。</p>
+        <p class="anno">参数怎么定：CPU 密集取 核数+1；IO 密集取 核数×(1+等待/计算)，工程上常用 2~3 倍核数。</p>
+      </div>
+      <div data-step="5">
+        <div class="chain">
+          <div class="node ok">D1 线程怎么跑</div>
+          <span class="arw">→</span>
+          <div class="node ok">D2 变量怎么共享</div>
+          <span class="arw">→</span>
+          <div class="node ok">D3 怎么互斥</div>
+          <span class="arw">→</span>
+          <div class="node ok">D4 怎么管理</div>
+          <span class="arw">→ 加锁太重？→</span>
+          <div class="node on">D5 怎么无锁</div>
+          <div class="node" style="opacity:.35">D6 隔离</div>
+        </div>
+        <p style="margin-top:0"><b>D5 · 怎么无锁（CAS / 原子类 / 容器）</b></p>
+        <p>CAS 是 <code class="i">lock cmpxchg</code> 一条指令，失败就自旋。三大问题：<b>ABA</b>（加版本号）、<b>自旋开销</b>（LongAdder 分段）、<b>只能一个变量</b>（AtomicReference 包不可变对象）。容器侧：BlockingQueue 用锁 + Condition 做背压，CopyOnWrite 用写时复制换无锁读。</p>
+        <p class="anno">这一环的落点是"什么时候不该用锁"，而不是"CAS 万能"。</p>
+      </div>
+      <div data-step="6">
+        <div class="chain">
+          <div class="node ok">D1 线程怎么跑</div>
+          <span class="arw">→</span>
+          <div class="node ok">D2 变量怎么共享</div>
+          <span class="arw">→</span>
+          <div class="node ok">D3 怎么互斥</div>
+          <span class="arw">→</span>
+          <div class="node ok">D4 怎么管理</div>
+          <span class="arw">→</span>
+          <div class="node ok">D5 怎么无锁</div>
+          <span class="arw">→ 干脆不共享？→</span>
+          <div class="node on">D6 怎么隔离</div>
+        </div>
+        <p style="margin-top:0"><b>D6 · 怎么隔离（ThreadLocal）</b></p>
+        <p>所有同步手段都是为了"安全地共享"。ThreadLocal 换了个思路：<b>不共享就没有并发问题</b>。值存在 <code class="i">Thread.threadLocals</code> 里，key 弱引用、value 强引用，所以线程池场景必须 <code class="i">remove()</code>。</p>
+        <div class="card tip" style="margin:14px 0 0">
+          <h4>六环一句话总结</h4>
+          <p style="margin:0">线程怎么跑 → 跑起来变量怎么共享 → 共享冲突怎么互斥 → 线程太多怎么管 → 加锁太重怎么无锁 → 干脆不共享怎么隔离。<b>顺着这条线讲，比背 20 个名词有用。</b></p>
+        </div>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 6</span></div>
+  </div>
+</section>
+
+<section id="s2">
+  <p class="kicker">02 / CHECKLIST</p>
+  <h2>能力<em>自检表</em></h2>
+  <p class="lead">不看笔记，逐条自问"能不能讲 90 秒"。讲不顺的打勾留到明天早上再过一遍——<b>能讲清，才算懂</b>。</p>
+
+  <table>
+    <tr><th style="width:44px">#</th><th>能讲清……</th><th style="width:96px">来源</th><th style="width:56px">自评</th></tr>
+    <tr><td>1</td><td>线程 6 种状态，以及 <code>notify()</code> 之后为什么先进 BLOCKED 而不是 RUNNABLE</td><td>D1</td><td>□</td></tr>
+    <tr><td>2</td><td><code>interrupt()</code> 为什么不终止线程；捕获 InterruptedException 后为什么要再调一次 <code>interrupt()</code></td><td>D1</td><td>□</td></tr>
+    <tr><td>3</td><td>JMM 的主内存/工作内存模型，以及可见性、原子性、有序性各自由什么保证</td><td>D2</td><td>□</td></tr>
+    <tr><td>4</td><td>volatile 的两层语义（可见性 + 禁止重排）和它<b>做不到</b>的事（<code>i++</code> 不原子）</td><td>D2</td><td>□</td></tr>
+    <tr><td>5</td><td>happens-before 的 8 条规则，至少能说出程序次序、监视器锁、volatile、传递性</td><td>D2</td><td>□</td></tr>
+    <tr><td>6</td><td>synchronized 锁升级的四个阶段，以及 Mark Word 里存的是什么</td><td>D3</td><td>□</td></tr>
+    <tr><td>7</td><td>为什么 JDK 15 废弃偏向锁（撤销要 STW，收益不抵成本）</td><td>D3</td><td>□</td></tr>
+    <tr><td>8</td><td>AQS 的 <code>state</code> + CLH 队列 + <code>park/unpark</code>，以及 ReentrantLock 怎么用它</td><td>D4</td><td>□</td></tr>
+    <tr><td>9</td><td>线程池 7 个参数、任务提交的四级漏斗、4 种拒绝策略</td><td>D4</td><td>□</td></tr>
+    <tr><td>10</td><td>CAS 的三操作数与 <code>lock cmpxchg</code>，以及 ABA / 自旋 / 单变量三大问题</td><td>D5</td><td>□</td></tr>
+    <tr><td>11</td><td>LongAdder 的 base + Cell[] 分段，以及 <code>sum()</code> 为什么是弱一致</td><td>D5</td><td>□</td></tr>
+    <tr><td>12</td><td>BlockingQueue 三组方法 × 四种策略，<code>put</code> 底层是哪个 Condition</td><td>D5</td><td>□</td></tr>
+    <tr><td>13</td><td>ThreadLocal 的 Thread→Map→Entry 结构，以及 key 弱 value 强的取舍</td><td>D6</td><td>□</td></tr>
+    <tr><td>14</td><td>线程池下 ThreadLocal 泄漏的完整四步，以及为什么 InheritableThreadLocal 会失效</td><td>D6</td><td>□</td></tr>
+    <tr><td>15</td><td>线上 CPU 100% / 死锁 / 线程池满 / 内存涨 四类问题的排查路径</td><td>D6</td><td>□</td></tr>
+  </table>
+
+  <div class="card warn">
+    <h4>不及格线</h4>
+    <p>15 条里 <b>少于 12 条能顺口讲完</b>，说明这一周只是"看过"，不是"会"。别急着开 W08，先花半天把 3、9、14 这三条补上——它们是面试出现频率最高的。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <p class="kicker">03 / QUICK ASK</p>
+  <h2>快问<em>快答</em></h2>
+  <p class="lead">14 道高频题，先自己答，再点开对。答的时候注意：<b>先说结论，再说机制，最后补一个坑或数字</b>。</p>
+
+  <details><summary>线程池的 7 个参数是什么？任务提交后怎么走？</summary><p>corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler。流程：核心线程未满 → 建核心线程；核心满了 → 入队；队列满 → 建非核心线程到 maximum；还满 → 触发拒绝策略。注意：<b>队列满了才会扩到最大线程数</b>，这是最容易被绕进去的一点。</p></details>
+  <details><summary>线程池为什么禁止用 Executors 创建？</summary><p>newFixedThreadPool / newSingleThreadExecutor 用无界 LinkedBlockingQueue（容量 Integer.MAX_VALUE），任务堆积会 OOM；newCachedThreadPool 的 maximumPoolSize 是 Integer.MAX_VALUE，会无限建线程。应显式 new ThreadPoolExecutor 并指定有界队列。</p></details>
+  <details><summary>synchronized 锁升级的过程？</summary><p>无锁 → 偏向锁（Mark Word 记录线程 ID，同一线程再来不加 CAS）→ 轻量级锁（CAS 把 Mark Word 指向栈上的 Lock Record，失败自旋）→ 重量级锁（膨胀为 ObjectMonitor，park 阻塞，涉及内核态）。升级不可逆（HotSpot 实现上基本只升不降）。</p></details>
+  <details><summary>偏向锁为什么被废弃？</summary><p>撤销偏向锁需要 STW（在安全点批量撤销），高并发下撤销成本超过它省下的 CAS；而且现代应用大量使用线程池，同一把锁常被不同线程访问，偏向命中率低。JDK 15 默认关闭，JDK 18 移除。</p></details>
+  <details><summary>AQS 的核心是什么？</summary><p>一个 volatile int state + 一个 CLH 变体的双向等待队列。抢锁就是 CAS 改 state，失败则包装成 Node 入队并 LockSupport.park()；释放时 unpark 后继节点。它把"排队、阻塞、唤醒"抽出来，子类只需实现 tryAcquire/tryRelease。</p></details>
+  <details><summary>ReentrantLock 和 synchronized 怎么选？</summary><p>synchronized 是 JVM 层实现，自动释放、代码简单；ReentrantLock 是 API 层，支持可中断（lockInterruptibly）、超时（tryLock(time)）、公平锁、多 Condition。没有这些需求就用 synchronized——JDK 6 之后性能差距已经很小。</p></details>
+  <details><summary>volatile 能保证原子性吗？</summary><p>不能。它只保证可见性和有序性。i++ 是"读-改-写"三步，多线程下仍会丢更新。要原子性用 synchronized 或 AtomicInteger。经典例外：对 volatile 变量的单次写是原子的（但不含复合操作）。</p></details>
+  <details><summary>happens-before 有什么用？举三条。</summary><p>它是判断"一个操作的结果是否对另一个操作可见"的规则，也是 JMM 对程序员的承诺。常见几条：① 程序次序（同线程内前面的对后面可见）；② 监视器锁（unlock 先于后续 lock）；③ volatile 写先于后续对同一变量的读；④ 线程 start 先于线程内所有操作；⑤ 传递性。</p></details>
+  <details><summary>CAS 的 ABA 问题怎么解决？</summary><p>加版本号：AtomicStampedReference，每次 CAS 同时校验并更新 stamp；只关心"有没有被改过"就用 AtomicMarkableReference 的 boolean 标记。注意 AtomicReference 的比较是 == 而不是 equals。</p></details>
+  <details><summary>LongAdder 和 AtomicLong 怎么选？</summary><p>高并发累加、只关心最终结果（QPS、打点）用 LongAdder，它用 base + Cell[] 把热点打散；需要精确的实时值（序列号、余额）用 AtomicLong，因为 LongAdder.sum() 是弱一致快照，而且低并发下反而更慢。</p></details>
+  <details><summary>BlockingQueue 的 put 和 offer 有什么区别？</summary><p>put 在队列满时阻塞，直到有空位或被中断（抛 InterruptedException）；offer 立即返回 false，带超时版本 offer(e, timeout, unit) 会等一段时间。消费端对应 take（空则阻塞）和 poll（空返回 null）。</p></details>
+  <details><summary>CompletableFuture 常用哪几个方法？</summary><p>创建：supplyAsync / runAsync（默认 ForkJoinPool.commonPool，IO 任务务必传自定义线程池）。编排：thenApply（转换）、thenCompose（扁平化）、thenCombine（合并两个）、allOf / anyOf。异常：exceptionally、handle、whenComplete。注意默认池是公共池，阻塞任务会拖垮全局。</p></details>
+  <details><summary>死锁的四个必要条件？怎么避免？</summary><p>互斥、占有并等待、不可剥夺、循环等待。破坏任一即可：① 固定加锁顺序（最实用）；② 用 tryLock(timeout) 拿不到就释放重试；③ 一次性申请所有资源；④ 减少锁粒度/用无锁结构。排查用 jstack，会直接打印 Found one Java-level deadlock。</p></details>
+  <details><summary>ConcurrentHashMap 1.8 为什么放弃分段锁？</summary><p>1.7 用 Segment（继承 ReentrantLock）分段，并发度受段数限制。1.8 改成 <b>CAS + synchronized 锁单个桶头节点</b>：put 时桶为空就 CAS 放头节点，非空则 synchronized 锁住头节点再遍历链表/红黑树。并发度等于桶数量，粒度更细；size 用 baseCount + CounterCell 数组（就是 LongAdder 的思路）。</p></details>
+
+  <div class="card tip">
+    <h4>答题节奏（很重要）</h4>
+    <p>面试官问一个问题，别一口气背 3 分钟。用<b>"结论 + 一层机制 + 一个坑"</b>三段式，30 秒讲完，等他追问。追问才是你展示源码细节的机会——比如他说"展开说说锁升级"，你再讲 Mark Word 的位布局。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <p class="kicker">04 / NEXT</p>
+  <h2>下周预告：<em>W08 JVM</em></h2>
+  <p class="lead">并发是"怎么用好多线程"，JVM 是"这些代码到底怎么跑起来的"。下周从内存布局一路走到调优实战。</p>
+
+  <table>
+    <tr><th style="width:70px">Day</th><th>主题</th><th>核心问题</th></tr>
+    <tr><td>D1</td><td>运行时数据区与对象布局</td><td>堆/栈/方法区/程序计数器各放什么？对象头里有什么？指针压缩是什么？</td></tr>
+    <tr><td>D2</td><td>垃圾回收算法与判定</td><td>可达性分析、GC Roots 有哪些、三色标记与漏标</td></tr>
+    <tr><td>D3</td><td>垃圾收集器：G1 / ZGC</td><td>Region、Remembered Set、SATB、卡表；ZGC 的染色指针与读屏障</td></tr>
+    <tr><td>D4</td><td>类加载与双亲委派</td><td>加载-验证-准备-解析-初始化；什么时候打破双亲委派（Tomcat/SPI）</td></tr>
+    <tr><td>D5</td><td>JVM 调优与工具</td><td>jps/jstat/jmap/jstack、MAT 分析、常见 OOM 类型与堆参数</td></tr>
+    <tr><td>D6</td><td>字节码与 JIT</td><td>javap 看指令、解释执行 vs 编译执行、逃逸分析与锁消除</td></tr>
+    <tr><td>D7</td><td>周复盘</td><td>把"内存 → GC → 类加载 → 调优"串成一条链</td></tr>
+  </table>
+
+  <div class="card warn">
+    <h4>最容易出现的"假懂"</h4>
+    <p><b>看懂了 AQS 的图，但合上笔记画不出来。</b>这是本周最典型的假懂——图是别人的，逻辑没进脑子。</p>
+    <p>同样危险的还有：</p>
+    <ul style="margin-bottom:0">
+      <li>能背"锁升级四级"，但说不清 Mark Word 里到底存了什么、偏向锁撤销为什么要 STW</li>
+      <li>能背"ThreadLocal 会泄漏"，但画不出 Entry 的强弱引用关系，也说不清 remove 清的是哪一层</li>
+      <li>能背"线程池七个参数"，但画不出任务提交的四级漏斗，不知道队列满了才扩线程</li>
+      <li>能背"CAS 三大问题"，但写不出 do-while 自旋，也说不清 LongAdder 的 Cell 为什么能减少争用</li>
+    </ul>
+  </div>
+
+  <div class="card tip">
+    <h4>三个动作，专治假懂</h4>
+    <div class="kv"><b>① 合上画</b><span>拿白纸默画结构图（AQS 队列、ThreadLocalMap、LongAdder），画完再对照</span></div>
+    <div class="kv"><b>② 讲给人</b><span>对着空气讲 90 秒，卡住的地方就是没懂的地方</span></div>
+    <div class="kv"><b>③ 写 demo</b><span>亲手跑一个泄漏、一个死锁、一个 ABA，比看十篇文章都强</span></div>
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">下周进入 JVM 前，先把这周的自检表过一遍——并发和 JVM 在面试里经常连着问（比如"线程栈溢出"和"OOM"的区别）。</p>
+  </div>
+
+  <div class="card soft">
+    <h4>本周产出清单</h4>
+    <div class="kv"><b>D1</b><span>多线程分段下载器（中断 + 超时 + 进度汇总）</span></div>
+    <div class="kv"><b>D2</b><span>DCL 单例 + volatile 可见性验证 demo</span></div>
+    <div class="kv"><b>D3</b><span>synchronized 三种用法 + 锁升级观察（jol）</span></div>
+    <div class="kv"><b>D4</b><span>自定义 ThreadPoolExecutor + 拒绝策略对比</span></div>
+    <div class="kv"><b>D5</b><span>AtomicLong vs LongAdder 压测对比</span></div>
+    <div class="kv"><b>D6</b><span>ThreadLocal 泄漏复现 + TTL 透传 demo</span></div>
+    <div class="kv"><b>D7</b><span>本文这张脑图（能默画）</span></div>
+  </div>
+</section>
+
+<footer>W07 · D7 · 周复盘　|　本页离线可用，直接双击打开</footer>
+</main>
+
+<script>
+const bar=document.getElementById('bar');
+addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(scrollY/Math.max(1,h)*100)+'%';},{passive:true});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.06});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-stepper]').forEach(root=>{
+  const stage=root.querySelector('.stage');
+  const items=[...stage.querySelectorAll('[data-step]')];
+  if(!items.length)return;
+  const max=Math.max(...items.map(i=>+i.dataset.step));
+  const idxEl=root.querySelector('.idx');
+  const bP=root.querySelector('[data-act="prev"]'),bN=root.querySelector('[data-act="next"]'),
+        bL=root.querySelector('[data-act="play"]'),bR=root.querySelector('[data-act="reset"]');
+  let cur=0,timer=null;
+  function render(){items.forEach(el=>el.classList.toggle('on',+el.dataset.step<=cur));
+    idxEl.textContent=cur+' / '+max;bP.disabled=cur===0;bN.disabled=cur===max;if(cur===max)stop();}
+  function go(n){cur=Math.max(0,Math.min(max,n));render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}bL.textContent='▶ 播放';}
+  function play(){if(timer){stop();return;}if(cur>=max)cur=0;bL.textContent='❚❚ 暂停';
+    timer=setInterval(()=>{if(cur>=max){stop();return;}go(cur+1);},1600);go(cur+1);}
+  bP.onclick=()=>{stop();go(cur-1);};bN.onclick=()=>{stop();go(cur+1);};
+  bL.onclick=play;bR.onclick=()=>{stop();go(0);};render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W08 · D5 · 手写 mini-IOC</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1728;--panel2:#101c31;--line:rgba(151,171,209,.15);--line2:rgba(151,171,209,.28);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#a3e635;--c2:#d9f99d;--green:#3ddc97;--cyan:#22d3ee;--violet:#a78bfa;--rose:#fb7185;--amber:#f59e0b;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(163,230,53,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.07),transparent 62%);background-attachment:fixed}
+a{color:inherit}::selection{background:var(--c);color:#101a03}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--c),var(--violet));box-shadow:0 0 14px rgba(163,230,53,.55)}
+nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:10px clamp(14px,3vw,40px);backdrop-filter:blur(18px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--c);font-weight:700;white-space:nowrap;margin-right:10px}
+nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(14px,3vw,40px) 90px}
+section{padding:52px 0 8px;opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+section.in{opacity:1;transform:none}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 8px}
+h2{font-size:clamp(23px,2.4vw,31px);margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h2 em{font-style:normal;color:var(--c)}
+.lead{color:var(--muted);margin:0 0 22px;max-width:780px;font-size:14.5px}
+h3{font-size:17px;margin:30px 0 10px;color:var(--text)}
+h3::before{content:"";display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:-1px}
+p{margin:10px 0;color:var(--text2)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}li{margin:5px 0}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(163,230,53,.12);color:var(--c2);padding:1px 6px;border-radius:5px;border:1px solid rgba(163,230,53,.22)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.card.soft{background:rgba(255,255,255,.022)}
+.card.warn{border-color:rgba(251,113,133,.3);background:linear-gradient(160deg,rgba(251,113,133,.09),transparent)}
+.card.tip{border-color:rgba(61,220,151,.28);background:linear-gradient(160deg,rgba(61,220,151,.08),transparent)}
+.card h4{margin:0 0 8px;font-size:14.5px;color:var(--text)}
+pre{background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0;color:#c9d6ee}
+.k{color:#ff9ec7}.t{color:#7dd3fc}.s{color:#a5e887}.c{color:#5d6a83;font-style:italic}.n{color:#ffb454}.m{color:#c4b5fd}
+.anno{display:inline-block;color:var(--faint);font-size:11.5px}
+header.hero{padding:60px 0 20px}
+.hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--c),var(--c2) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--muted)}
+.pill b{color:var(--c);font-weight:700}
+.stepper{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.stage{padding:24px 20px;min-height:140px;position:relative}
+.ctrl{display:flex;gap:8px;align-items:center;padding:10px 15px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl .idx{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+[data-step]{display:none}
+[data-step].on{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.node{border:1px solid var(--line2);border-radius:9px;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:11.5px;transition:.35s;text-align:center;line-height:1.5}
+.node b{display:block;color:var(--c);font-size:11px}
+.node small{color:var(--faint);font-size:10px}
+.node.on{border-color:var(--c);box-shadow:0 0 20px rgba(163,230,53,.18)}
+.node.ok{border-color:var(--green);background:rgba(61,220,151,.1)}
+.node.bad{border-color:var(--rose);background:rgba(251,113,133,.12)}
+.arw{color:var(--faint);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:rgba(255,255,255,.04);color:var(--text);font-weight:600;font-size:12.5px}
+td{color:var(--text2)}
+td code{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.ok{color:var(--green)}.no{color:var(--rose)}.mid{color:var(--amber)}
+details{border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin:9px 0;background:rgba(255,255,255,.022)}
+details[open]{border-color:rgba(163,230,53,.38);background:rgba(163,230,53,.05)}
+summary{cursor:pointer;font-size:14px;color:var(--text2);list-style:none;display:flex;gap:10px;align-items:flex-start}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--c);color:var(--c);font-size:11px;display:grid;place-items:center;font-family:var(--mono);margin-top:3px}
+details p{padding-left:29px;margin:8px 0 2px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}
+.kv b{color:var(--c2);font-family:var(--mono);font-size:12.5px;flex:0 0 auto;min-width:90px}
+.kv span{font-size:13.5px;color:var(--text2)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:56px 0 20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <span class="brand">W08 · D5</span>
+  <a href="#s1">目标</a><a href="#s2">定义注解</a><a href="#s3">扫描与实例化</a>
+  <a href="#s4">依赖注入</a><a href="#s5">代理增强</a><a href="#s6">对照 Spring</a><a href="#s7">自测</a>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="kicker">JAVA 后端 · WEEK 08 · DAY 05</p>
+  <h1>手写 <em>mini-IOC</em></h1>
+  <p class="lead">今天不读 Spring 源码，直接写一个 100 行左右的容器：<b>扫注解 → 建单例 → 注依赖 → 加代理</b>。写完这四步，再去翻 <code class="i">refresh()</code> 里那十几个方法名，你会发现它们只是同一件事的工业级实现。</p>
+  <div class="meta">
+    <span class="pill">W08 · D5</span><span class="pill">预计 <b>3 h</b></span><span class="pill">产出：<b>mini-IOC 容器</b></span>
+  </div>
+</header>
+
+<section id="s1">
+  <p class="kicker">01 / GOAL</p>
+  <h2>为什么要<em>亲手写一遍</em></h2>
+  <p class="lead">Spring 的 IoC 看起来神秘，是因为它把"反射 + Map"这两件朴素的事包裹在 20 层继承和 300 个扩展点里。你自己写一遍，就会明白：<b>所谓容器，就是一个 Map 加上一堆反射调用</b>。</p>
+
+  <div class="chain">
+    <div class="node"><b>① 扫描</b>找到类<small>ClassPathScan</small></div><span class="arw">→</span>
+    <div class="node on"><b>② 实例化</b>建单例<small>newInstance</small></div><span class="arw">→</span>
+    <div class="node"><b>③ 注入</b>填字段<small>field.set</small></div><span class="arw">→</span>
+    <div class="node ok"><b>④ 代理</b>加增强<small>Proxy</small></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>今天要交的东西</h4>
+      <ul>
+        <li>两个注解：<code class="i">@MyComponent</code>、<code class="i">@MyAutowired</code></li>
+        <li>一个容器类：<code class="i">MiniContext</code>，提供 <code class="i">scan()</code> / <code class="i">getBean()</code></li>
+        <li>一个单例池：<code class="i">Map&lt;Class&lt;?&gt;, Object&gt;</code></li>
+        <li>一个 JDK 动态代理，给指定 Bean 打方法耗时日志</li>
+      </ul>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>验收方式（D6 项目 B 复用）</h4>
+      <pre style="margin:8px 0 0"><span class="t">MiniContext</span> ctx = <span class="k">new</span> <span class="t">MiniContext</span>(<span class="s">"com.demo"</span>);
+ctx.<span class="m">scan</span>();
+
+<span class="t">OrderService</span> s = ctx.<span class="m">getBean</span>(<span class="t">OrderService</span>.<span class="k">class</span>);
+s.<span class="m">create</span>(<span class="s">"A001"</span>);
+<span class="c">// 打印：[cost] OrderServiceImpl.create 3ms</span></pre>
+    </div>
+  </div>
+
+  <div class="card warn">
+    <h4>先说清楚边界：这个容器不做什么</h4>
+    <div class="kv"><b>不做</b><span>生命周期回调、循环依赖三级缓存、作用域、条件装配、事件、国际化</span></div>
+    <div class="kv"><b>只做</b><span>单例 + 字段注入 + JDK 代理。够你讲清原理，也够在面试里画图</span></div>
+    <div class="kv"><b>关键</b><span>面试被问"Bean 生命周期"时，你要能说出真实 Spring 在你这一步前后还插了哪些扩展点</span></div>
+  </div>
+</section>
+
+<section id="s2">
+  <p class="kicker">02 / ANNOTATION</p>
+  <h2>两个<em>注解</em></h2>
+  <p class="lead">注解本身不做任何事，它只是"贴在类或字段上的元数据"。真正起作用的是<b>读注解的人</b>——在我们的容器里，就是扫描和注入的代码。</p>
+
+  <pre><span class="k">package</span> com.demo.ioc;
+
+<span class="k">import</span> java.lang.annotation.*;
+
+<span class="c">/** 贴在类上：标记"这个类交给容器管理" */</span>
+<span class="m">@Retention</span>(<span class="t">RetentionPolicy</span>.RUNTIME)      <span class="c">// ★ 必须 RUNTIME，否则反射读不到</span>
+<span class="m">@Target</span>(<span class="t">ElementType</span>.TYPE)               <span class="c">// ★ 只能贴在类/接口/枚举上</span>
+<span class="m">@Documented</span>
+<span class="k">public</span> <span class="m">@interface</span> <span class="t">MyComponent</span> {
+    <span class="t">String</span> <span class="m">value</span>() <span class="k">default</span> <span class="s">""</span>;           <span class="c">// Bean 名字，空则用类名首字母小写</span>
+}
+
+<span class="c">/** 贴在字段上：标记"这个字段由容器注入" */</span>
+<span class="m">@Retention</span>(<span class="t">RetentionPolicy</span>.RUNTIME)
+<span class="m">@Target</span>(<span class="t">ElementType</span>.FIELD)
+<span class="k">public</span> <span class="m">@interface</span> <span class="t">MyAutowired</span> {
+}</pre>
+
+  <h3>@Retention 三档，选错就白写</h3>
+  <table>
+    <tr><th>取值</th><th>保留到哪</th><th>能否反射读取</th><th>典型用途</th></tr>
+    <tr><td><code>SOURCE</code></td><td>仅源码</td><td class="no">否（编译后丢弃）</td><td><code>@Override</code>、<code>@SuppressWarnings</code></td></tr>
+    <tr><td><code>CLASS</code></td><td>class 文件，但 VM 不加载</td><td class="no">否</td><td>编译期可见、运行期不需要（字节码工具）</td></tr>
+    <tr><td><code>RUNTIME</code></td><td>class 文件 + 运行期</td><td class="ok">是</td><td><code>@Component</code>、<code>@Autowired</code>、本页两个注解</td></tr>
+  </table>
+  <p class="anno">注解默认是 <code class="i">CLASS</code>。手写容器时忘了写 <code class="i">@Retention(RUNTIME)</code>，症状是"编译通过、运行时 <code class="i">isAnnotationPresent</code> 永远返回 false"，且没有任何报错——这个坑值得亲手踩一次。</p>
+
+  <div class="card">
+    <h4>@Target 到底限制了什么</h4>
+    <div class="kv"><b>TYPE</b><span>类、接口、枚举、注解类型（不能贴字段和方法）</span></div>
+    <div class="kv"><b>FIELD</b><span>成员变量（含枚举常量），不含方法参数</span></div>
+    <div class="kv"><b>PARAMETER</b><span>方法参数——构造器注入需要它</span></div>
+    <div class="kv"><b>不写</b><span>等于哪里都能贴，滥用会导致注解语义模糊，不推荐</span></div>
+  </div>
+</section>
+
+<section id="s3">
+  <p class="kicker">03 / SCAN</p>
+  <h2>扫描与<em>实例化</em></h2>
+  <p class="lead">目录扫描是手写时最容易翻车的一步（文件协议、jar 包、嵌套类、模块化），所以下面两步都给了：<b>可用的扫描代码</b> + <b>更推荐的固定类列表</b>。</p>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① 包名 → 资源路径</b></p>
+        <pre style="margin:8px 0 0"><span class="t">String</span> basePackage = <span class="s">"com.demo"</span>;
+<span class="t">String</span> path = basePackage.<span class="m">replace</span>(<span class="s">'.'</span>, <span class="s">'/'</span>);   <span class="c">// com/demo</span>
+
+<span class="c">// 用 ClassLoader 找这个"目录"在 classpath 里的真实位置</span>
+<span class="t">Enumeration</span>&lt;<span class="t">URL</span>&gt; dirs = <span class="t">Thread</span>.<span class="m">currentThread</span>()
+        .<span class="m">getContextClassLoader</span>().<span class="m">getResources</span>(path);</pre>
+        <p class="anno"><code class="i">getResources</code> 可能返回多个 URL：<code class="i">target/classes</code>、依赖的 jar、甚至测试目录。jar 里的 URL 是 <code class="i">jar:file:...!/com/demo</code>，不能直接当目录遍历——这就是 Spring 要抽象出 <code class="i">Resource</code> / <code class="i">PathMatchingResourcePatternResolver</code> 的原因。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② 遍历目录，收集 .class 全名</b></p>
+        <pre style="margin:8px 0 0"><span class="k">private static void</span> <span class="m">walk</span>(<span class="t">File</span> dir, <span class="t">String</span> pkg, <span class="t">List</span>&lt;<span class="t">String</span>&gt; out) {
+    <span class="t">File</span>[] files = dir.<span class="m">listFiles</span>();
+    <span class="k">if</span> (files == <span class="k">null</span>) <span class="k">return</span>;
+    <span class="k">for</span> (<span class="t">File</span> f : files) {
+        <span class="k">if</span> (f.<span class="m">isDirectory</span>()) {
+            <span class="m">walk</span>(f, pkg + <span class="s">"."</span> + f.<span class="m">getName</span>(), out);
+        } <span class="k">else if</span> (f.<span class="m">getName</span>().<span class="m">endsWith</span>(<span class="s">".class"</span>)) {
+            <span class="t">String</span> simple = f.<span class="m">getName</span>().<span class="m">replace</span>(<span class="s">".class"</span>, <span class="s">""</span>);
+            <span class="k">if</span> (simple.<span class="m">contains</span>(<span class="s">"$"</span>)) <span class="k">continue</span>;   <span class="c">// 跳过内部类和 lambda</span>
+            out.<span class="m">add</span>(pkg + <span class="s">"."</span> + simple);
+        }
+    }
+}</pre>
+        <p class="anno">必须跳过带 <code class="i">$</code> 的类，否则会把 <code class="i">OrderService$1</code> 这种匿名内部类也拿进来 newInstance，直接抛异常。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ Class.forName 加载 + 判断注解</b></p>
+        <pre style="margin:8px 0 0"><span class="k">for</span> (<span class="t">String</span> cn : classNames) {
+    <span class="t">Class</span>&lt;?&gt; clz = <span class="t">Class</span>.<span class="m">forName</span>(cn, <span class="k">false</span>, loader);
+    <span class="c">// 接口、抽象类、注解都不能实例化</span>
+    <span class="k">if</span> (clz.<span class="m">isInterface</span>() || <span class="t">Modifier</span>.<span class="m">isAbstract</span>(clz.<span class="m">getModifiers</span>())) <span class="k">continue</span>;
+    <span class="k">if</span> (!clz.<span class="m">isAnnotationPresent</span>(<span class="t">MyComponent</span>.<span class="k">class</span>)) <span class="k">continue</span>;
+    <span class="m">register</span>(clz);
+}</pre>
+        <p class="anno"><code class="i">Class.forName(name, false, loader)</code> 第二参数 <code class="i">false</code> 表示<b>先不初始化</b>（不跑静态块），Spring 解析 BeanDefinition 阶段也是这个思路——只登记，不急着执行类初始化。真正 <code class="i">newInstance</code> 时才初始化。</p>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ 反射实例化，放进单例池</b></p>
+        <pre style="margin:8px 0 0"><span class="k">private final</span> <span class="t">Map</span>&lt;<span class="t">Class</span>&lt;?&gt;, <span class="t">Object</span>&gt; singletons = <span class="k">new</span> <span class="t">ConcurrentHashMap</span>&lt;&gt;();
+
+<span class="k">private void</span> <span class="m">register</span>(<span class="t">Class</span>&lt;?&gt; clz) <span class="k">throws</span> <span class="t">Exception</span> {
+    <span class="t">Constructor</span>&lt;?&gt; c = clz.<span class="m">getDeclaredConstructor</span>();   <span class="c">// 无参构造</span>
+    c.<span class="m">setAccessible</span>(<span class="k">true</span>);
+    <span class="t">Object</span> bean = c.<span class="m">newInstance</span>();
+    singletons.<span class="m">put</span>(clz, bean);
+    <span class="c">// 同时按接口登记一份，方便按接口类型取</span>
+    <span class="k">for</span> (<span class="t">Class</span>&lt;?&gt; itf : clz.<span class="m">getInterfaces</span>()) singletons.<span class="m">putIfAbsent</span>(itf, bean);
+}</pre>
+        <p class="anno">用 <code class="i">ConcurrentHashMap</code> 而不是 <code class="i">HashMap</code>：容器通常初始化一次就只读，但 <code class="i">getBean</code> 可能被多线程并发调用，加上懒加载就更需要。Spring 的 <code class="i">singletonObjects</code> 也是 <code class="i">ConcurrentHashMap</code>。</p>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 4</span></div>
+  </div>
+
+  <div class="card tip">
+    <h4>更推荐的第一步：用固定类列表代替目录扫描</h4>
+    <pre style="margin:8px 0 0"><span class="c">// 学习阶段这样写，把注意力放在"容器"而不是"文件遍历"上</span>
+<span class="t">Class</span>&lt;?&gt;[] candidates = { <span class="t">OrderServiceImpl</span>.<span class="k">class</span>, <span class="t">UserServiceImpl</span>.<span class="k">class</span> };
+
+<span class="k">for</span> (<span class="t">Class</span>&lt;?&gt; clz : candidates) {
+    <span class="k">if</span> (clz.<span class="m">isAnnotationPresent</span>(<span class="t">MyComponent</span>.<span class="k">class</span>)) <span class="m">register</span>(clz);
+}
+<span class="c">// 对比：目录扫描版本要处理 URL 协议、jar 内遍历、内部类过滤，代码量约 5 倍</span></pre>
+    <p style="margin-bottom:0">目录扫描的代码量是它的 5 倍，而它带来的理解增量几乎为零。<b>先把"注解 → 实例 → 池"这条链跑通</b>，需要时再补扫描。面试讲的时候也可以坦白说"我的实现用固定列表替代了扫描，因为重点在 DI 和代理"——这是加分不是减分。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <p class="kicker">04 / INJECT</p>
+  <h2>依赖<em>注入</em></h2>
+  <p class="lead">注入就是三件事：<b>找到带注解的字段</b>、<b>打开访问权限</b>、<b>把池里的对象塞进去</b>。真正的难点在"怎么找"——按类型还是按名字。</p>
+
+  <pre><span class="k">public void</span> <span class="m">inject</span>() <span class="k">throws</span> <span class="t">Exception</span> {
+    <span class="k">for</span> (<span class="t">Object</span> bean : <span class="k">new</span> <span class="t">ArrayList</span>&lt;&gt;(singletons.<span class="m">values</span>())) {
+        <span class="t">Class</span>&lt;?&gt; clz = bean.<span class="m">getClass</span>();
+        <span class="k">for</span> (<span class="t">Field</span> f : clz.<span class="m">getDeclaredFields</span>()) {
+            <span class="k">if</span> (!f.<span class="m">isAnnotationPresent</span>(<span class="t">MyAutowired</span>.<span class="k">class</span>)) <span class="k">continue</span>;
+
+            <span class="t">Object</span> dep = singletons.<span class="m">get</span>(f.<span class="m">getType</span>());       <span class="c">// ★ 按类型找</span>
+            <span class="k">if</span> (dep == <span class="k">null</span>) {
+                <span class="k">throw new</span> <span class="t">IllegalStateException</span>(
+                    <span class="s">"找不到依赖: "</span> + clz.<span class="m">getName</span>() + <span class="s">"."</span> + f.<span class="m">getName</span>()
+                    + <span class="s">" 需要 "</span> + f.<span class="m">getType</span>().<span class="m">getName</span>());
+            }
+            f.<span class="m">setAccessible</span>(<span class="k">true</span>);   <span class="c">// private 字段必须开</span>
+            f.<span class="m">set</span>(bean, dep);
+        }
+    }
+}</pre>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>按类型（byType）</h4>
+      <p>看字段的<b>声明类型</b>去池里找唯一匹配。Spring 的 <code class="i">@Autowired</code> 默认就是 byType。</p>
+      <p class="anno">优点：改实现类名不用改注入点。缺点：<b>同一类型有多个实现时无法决策</b>，必须配合 <code class="i">@Qualifier</code> 或字段名兜底。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>按名字（byName）</h4>
+      <p>用字段名去匹配 Bean 名字（<code class="i">@MyComponent("orderService")</code>）。Spring 的 <code class="i">@Resource</code> 默认 byName。</p>
+      <p class="anno">优点：多实现时天然能区分。缺点：字段改名就断，重构不友好；且与类名强耦合。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4>Spring 的真实决策顺序（高频追问）</h4>
+    <div class="kv"><b>①</b><span>先 byType 找候选；恰好一个 → 直接用</span></div>
+    <div class="kv"><b>②</b><span>多个候选 → 看 <code class="i">@Primary</code>，有就选它</span></div>
+    <div class="kv"><b>③</b><span>还没有 → 看 <code class="i">@Qualifier</code> 指定的名字</span></div>
+    <div class="kv"><b>④</b><span>还没有 → 用字段名/参数名匹配 Bean 名（需 <code class="i">-parameters</code> 编译保留参数名）</span></div>
+    <div class="kv"><b>⑤</b><span>仍失败 → <code class="i">NoUniqueBeanDefinitionException</code></span></div>
+  </div>
+
+  <div class="card warn">
+    <h4>三个必踩的坑</h4>
+    <div class="kv"><b>接口注入</b><span>字段声明成接口类型时，池里必须有"接口 → 实现"的映射（第 3 节第 ④ 步的 <code class="i">putIfAbsent</code>），否则注入为 null</span></div>
+    <div class="kv"><b>循环依赖</b><span>A 的字段要 B、B 的字段要 A，单遍遍历会出现"注入时对方还是半成品"。Spring 用三级缓存解决，我们这里只能靠<b>先全部实例化、再统一注入</b>（两阶段）</span></div>
+    <div class="kv"><b>父类字段</b><span><code class="i">getDeclaredFields()</code> 不含继承字段，需要顺着 <code class="i">getSuperclass()</code> 往上走一层</span></div>
+  </div>
+</section>
+
+<section id="s5">
+  <p class="kicker">05 / PROXY</p>
+  <h2>代理<em>增强</em></h2>
+  <p class="lead">要给某些 Bean 加"方法耗时日志"，最差的做法是每个方法里手写 <code class="i">System.currentTimeMillis()</code>。正确做法是<b>不碰原类，套一层代理</b>——这就是 AOP 的最小形态。</p>
+
+  <pre><span class="k">public</span> <span class="t">Object</span> <span class="m">wrap</span>(<span class="t">Object</span> target) {
+    <span class="t">Class</span>&lt;?&gt; clz = target.<span class="m">getClass</span>();
+    <span class="k">return</span> <span class="t">Proxy</span>.<span class="m">newProxyInstance</span>(
+        clz.<span class="m">getClassLoader</span>(),
+        clz.<span class="m">getInterfaces</span>(),                 <span class="c">// ★ JDK 代理必须基于接口</span>
+        (proxy, method, args) -&gt; {
+            <span class="k">long</span> t0 = <span class="t">System</span>.<span class="m">nanoTime</span>();
+            <span class="k">try</span> {
+                <span class="k">return</span> method.<span class="m">invoke</span>(target, args);
+            } <span class="k">catch</span> (<span class="t">InvocationTargetException</span> e) {
+                <span class="k">throw</span> e.<span class="m">getTargetException</span>();      <span class="c">// 别把包装异常抛给调用方</span>
+            } <span class="k">finally</span> {
+                <span class="k">long</span> ms = (<span class="t">System</span>.<span class="m">nanoTime</span>() - t0) / <span class="n">1_000_000</span>;
+                <span class="t">System</span>.out.<span class="m">printf</span>(<span class="s">"[cost] %s.%s %dms%n"</span>,
+                        clz.<span class="m">getSimpleName</span>(), method.<span class="m">getName</span>(), ms);
+            }
+        });
+}</pre>
+
+  <h3>为什么必须把池里的原对象换掉</h3>
+  <div class="chain">
+    <div class="node bad">池里存原对象<small>注入拿到的也是原对象</small></div><span class="arw">→</span>
+    <div class="node">调用方走原对象<small>代理形同虚设</small></div>
+  </div>
+  <div class="chain">
+    <div class="node ok">池里存代理<small>注入拿到的就是代理</small></div><span class="arw">→</span>
+    <div class="node ok">调用方走代理<small>增强生效</small></div>
+  </div>
+  <p>调用方是通过容器拿到引用的，<b>它手里那个引用是"注入那一刻"从池里取的</b>。所以顺序极其关键：</p>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4 class="no">错误顺序：先注入，再代理</h4>
+      <p>字段里已经存了原对象的引用，之后再 <code class="i">singletons.put(proxy)</code>，<b>已注入的字段完全不受影响</b>。现象：日志时有时无，只有新取 Bean 的地方才有耗时。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4 class="ok">正确顺序：先代理，再注入</h4>
+      <p>实例化 → 代理替换池中对象 → 统一注入。这样每个字段拿到的都是代理。Spring 的做法更彻底：<b>注入时统一走 <code class="i">getBean()</code></b>，从源头保证拿到的是最终形态。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4>JDK 代理 vs CGLIB（Spring 为什么两个都要）</h4>
+    <div class="kv"><b>JDK 动态代理</b><span>基于接口，<code class="i">Proxy.newProxyInstance</code>，生成 <code class="i">$Proxy0</code>；目标类无接口时直接报错</span></div>
+    <div class="kv"><b>CGLIB</b><span>继承目标类生成子类，无需接口；但 <code class="i">final</code> 类/方法无法代理，且需要额外的类生成开销</span></div>
+    <div class="kv"><b>Spring Boot 2.x</b><span>默认 <code class="i">proxyTargetClass=true</code>，即强制 CGLIB，避免"注入接口才行"的坑</span></div>
+    <div class="kv"><b>自调用失效</b><span>同一个类里 <code class="i">this.methodB()</code> 不走代理，AOP 不生效——这是面试必问的经典坑</span></div>
+  </div>
+
+  <div class="card warn">
+    <h4>动手时的三个具体报错</h4>
+    <div class="kv"><b>ClassCastException</b><span>字段声明为实现类而不是接口，但注入的是 <code class="i">$Proxy0</code> → 改成注入接口，或换 CGLIB</span></div>
+    <div class="kv"><b>IllegalArgumentException</b><span><code class="i">method.invoke</code> 参数个数不对，注意可变参数要 <code class="i">(Object[]) args</code></span></div>
+    <div class="kv"><b>StackOverflow</b><span>在 <code class="i">InvocationHandler</code> 里调 <code class="i">proxy.toString()</code> 会递归回自己</span></div>
+  </div>
+</section>
+
+<section id="s6">
+  <p class="kicker">06 / MAPPING</p>
+  <h2>对照 <em>Spring</em>：每个零件都有出处</h2>
+  <p class="lead">下面这张表是本页最值钱的部分。面试说"我手写过 IoC"，对方下一句一定是"那你觉得它和 Spring 差在哪"——照这张表答，能直接对上 Spring 的类名。</p>
+
+  <table>
+    <tr><th>mini-IOC 组件</th><th>Spring 对应物</th><th>差异要点</th></tr>
+    <tr><td><code>@MyComponent</code></td><td><code>@Component</code> / <code>@Service</code> / <code>@Repository</code></td><td>Spring 还有 <code>@Controller</code> 等派生注解，靠 <code>@AliasFor</code> 与元注解继承</td></tr>
+    <tr><td>固定类列表 / 目录扫描</td><td><code>ClassPathScanningCandidateComponentProvider</code></td><td>Spring 支持 <code>includeFilters</code>、ASM 读字节码（不加载类）、jar 内扫描</td></tr>
+    <tr><td><code>singletons</code> Map</td><td><code>DefaultSingletonBeanRegistry.singletonObjects</code></td><td>Spring 还有 <code>earlySingletonObjects</code>、<code>singletonFactories</code> 组成三级缓存解决循环依赖</td></tr>
+    <tr><td><code>Constructor.newInstance()</code></td><td><code>AbstractAutowireCapableBeanFactory.createBeanInstance</code></td><td>Spring 支持构造器注入、工厂方法、<code>@Bean</code>、Supplier</td></tr>
+    <tr><td><code>field.set()</code> 注入</td><td><code>AutowiredAnnotationBeanPostProcessor</code></td><td>Spring 支持字段/构造器/setter 注入，含 <code>@Qualifier</code>、<code>@Primary</code>、<code>ObjectProvider</code> 延迟解析</td></tr>
+    <tr><td><code>MyAutowired</code></td><td><code>@Autowired</code> / <code>@Resource</code> / <code>@Inject</code></td><td>byType 与 byName 的默认行为不同，解析器也不同</td></tr>
+    <tr><td>JDK 动态代理</td><td><code>AbstractAutoProxyCreator</code> + <code>DefaultAopProxyFactory</code></td><td>Spring 有切点匹配、通知链、<code>@Aspect</code>、事务/缓存等现成 Advisor</td></tr>
+    <tr><td>两阶段：先全实例化再注入</td><td><code>refresh()</code> → <code>finishBeanFactoryInitialization</code></td><td>Spring 是<b>按需创建</b>（getBean 触发），并用三级缓存容忍循环依赖</td></tr>
+    <tr><td><code>getBean(Class)</code></td><td><code>BeanFactory.getBean</code></td><td>Spring 还有作用域（singleton/prototype/request）、<code>FactoryBean</code>、类型转换</td></tr>
+  </table>
+
+  <div class="card tip">
+    <h4>面试标准答法（30 秒版）</h4>
+    <p>"我写过一个 100 行的 IoC：<code class="i">@MyComponent</code> 标记类、<code class="i">@MyAutowired</code> 标记字段；容器扫描后反射 <code class="i">newInstance</code> 放进 <code class="i">ConcurrentHashMap</code>，再遍历字段做 byType 注入，最后用 JDK 动态代理替换池里的对象实现方法耗时统计。<br>
+    和 Spring 比，我缺三块：<b>BeanDefinition 抽象</b>（我只是直接存实例，Spring 先存定义再实例化，所以能做懒加载和作用域）、<b>BeanPostProcessor 扩展点</b>（我的代理是硬编码的，Spring 的 AOP 是后置处理器自动织入）、<b>三级缓存</b>（我只能两阶段全量注入，容忍不了循环依赖）。"</p>
+  </div>
+</section>
+
+<section id="s7">
+  <p class="kicker">07 / SELF CHECK</p>
+  <h2>今天的<em>自测</em></h2>
+  <details><summary>注解不加 @Retention(RUNTIME) 会怎样？</summary><p>注解默认是 CLASS 级别，class 文件里还在但 VM 运行期不保留，<code>isAnnotationPresent</code> 永远返回 false。症状是编译通过、运行时不生效且无报错，非常难查。</p></details>
+  <details><summary>IoC 容器的最小构成是什么？</summary><p>一个"类定义/实例的注册表"（Map）+ 反射创建实例 + 反射填充依赖 + 对外提供 getBean。本质就是把"new 对象"的控制权从调用方转移到容器。</p></details>
+  <details><summary>Class.forName 的第二参数为什么要传 false？</summary><p>第二参数是 initialize，传 false 表示只加载类、不执行静态初始化块。解析阶段只登记类信息，等真正创建实例时再初始化，避免提前触发副作用（Spring 解析 BeanDefinition 也是不加载类的 ASM 思路）。</p></details>
+  <details><summary>目录扫描 `$` 类为什么要跳过？</summary><p>带 <code>$</code> 的是内部类/匿名类/编译器生成的 lambda 类，它们通常没有无参构造或需要外部实例，直接 newInstance 会抛 InstantiationException。</p></details>
+  <details><summary>按类型注入和按名字注入的区别？</summary><p>byType 用字段声明类型去池里找唯一匹配（@Autowired 默认）；byName 用字段名匹配 Bean 名字（@Resource 默认）。多实现时 byType 会歧义，需要 @Qualifier 或 @Primary 决策。</p></details>
+  <details><summary>为什么单例池用 ConcurrentHashMap？</summary><p>容器初始化后基本只读，但 getBean 可能被多线程并发调用，懒加载场景下还有并发写入。HashMap 并发扩容会成环或丢数据，而 ConcurrentHashMap 读几乎无锁，符合"读多写少"。</p></details>
+  <details><summary>注入 private 字段为什么要 setAccessible(true)？</summary><p>反射默认受访问控制检查，private 字段直接 set 会抛 IllegalAccessException。setAccessible(true) 关闭该检查。JDK 9+ 模块化下跨模块还需 opens 声明。</p></details>
+  <details><summary>代理对象为什么必须替换掉池里的原对象？</summary><p>调用方是通过容器拿到引用的，注入时取的是池里的对象。若先注入再替换，字段里仍指向原对象，代理不生效；必须在注入前完成替换，或注入时统一走 getBean。</p></details>
+  <details><summary>JDK 动态代理有什么限制？Spring 怎么绕开？</summary><p>必须基于接口，目标类没接口就无法代理。Spring 在无接口时自动改用 CGLIB（生成子类），Spring Boot 2.x 起默认 proxyTargetClass=true 直接用 CGLIB。CGLIB 不能代理 final 类和 final 方法。</p></details>
+  <details><summary>为什么同类内部 this 调用会导致 AOP 失效？</summary><p>AOP 增强在代理对象的方法入口处，<code>this.methodB()</code> 走的是原始对象的引用，不经过代理，所以切面不生效。解决办法：注入自身代理、<code>AopContext.currentProxy()</code>，或拆分到另一个 Bean。</p></details>
+  <details><summary>手写容器怎么处理循环依赖？Spring 怎么处理？</summary><p>手写版最简单的是两阶段：先把所有 Bean 实例化完，再统一注入，这样注入时对象都已存在（但可能拿到半成品）。Spring 用三级缓存：singletonObjects（成品）、earlySingletonObjects（早期引用）、singletonFactories（ObjectFactory），在实例化后、注入前就把早期引用暴露出去。</p></details>
+  <details><summary>为什么说 Spring 的 IoC 不只是"一个 Map"？</summary><p>Map 只是最终存放单例的地方。Spring 的核心抽象是 BeanDefinition（描述怎么造），加上 BeanFactoryPostProcessor、BeanPostProcessor、Aware 回调、生命周期接口、作用域、类型转换、事件等扩展点，才构成完整的容器。</p></details>
+
+  <div class="card tip" style="margin-top:26px">
+    <h4>D5 完成标准</h4>
+    <ul>
+      <li>能默写两个注解的完整定义，并解释 @Retention / @Target 每个取值</li>
+      <li>能跑通 scan → newInstance → inject → proxy 四步，控制台打出耗时日志</li>
+      <li>能手画单例池的结构（Class → Object），并说明为什么用 ConcurrentHashMap</li>
+      <li>能说清"先注入再代理"为什么失效，以及 Spring 是怎么规避的</li>
+      <li>能对着映射表讲出 mini-IOC 与 Spring 的三处关键差距</li>
+    </ul>
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">全中 → 进 D6（周项目与模拟面试）。</p>
+  </div>
+</section>
+
+<footer>W08 · D5 · 手写 mini-IOC　|　本页离线可用，直接双击打开</footer>
+</main>
+
+<script>
+const bar=document.getElementById('bar');
+addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(scrollY/Math.max(1,h)*100)+'%';},{passive:true});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.06});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-stepper]').forEach(root=>{
+  const stage=root.querySelector('.stage');
+  const items=[...stage.querySelectorAll('[data-step]')];
+  if(!items.length)return;
+  const max=Math.max(...items.map(i=>+i.dataset.step));
+  const idxEl=root.querySelector('.idx');
+  const bP=root.querySelector('[data-act="prev"]'),bN=root.querySelector('[data-act="next"]'),
+        bL=root.querySelector('[data-act="play"]'),bR=root.querySelector('[data-act="reset"]');
+  let cur=0,timer=null;
+  function render(){items.forEach(el=>el.classList.toggle('on',+el.dataset.step<=cur));
+    idxEl.textContent=cur+' / '+max;bP.disabled=cur===0;bN.disabled=cur===max;if(cur===max)stop();}
+  function go(n){cur=Math.max(0,Math.min(max,n));render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}bL.textContent='▶ 播放';}
+  function play(){if(timer){stop();return;}if(cur>=max)cur=0;bL.textContent='❚❚ 暂停';
+    timer=setInterval(()=>{if(cur>=max){stop();return;}go(cur+1);},1600);go(cur+1);}
+  bP.onclick=()=>{stop();go(cur-1);};bN.onclick=()=>{stop();go(cur+1);};
+  bL.onclick=play;bR.onclick=()=>{stop();go(0);};render();
+});
+</script>
+</body>
+</html>

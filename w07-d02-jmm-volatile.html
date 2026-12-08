@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W07 · D2 · JMM 与 volatile</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1728;--panel2:#101c31;--line:rgba(151,171,209,.15);--line2:rgba(151,171,209,.28);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#22d3ee;--c2:#a5f3fc;--green:#3ddc97;--cyan:#22d3ee;--violet:#a78bfa;--rose:#fb7185;--amber:#f59e0b;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(34,211,238,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.07),transparent 62%);background-attachment:fixed}
+a{color:inherit}::selection{background:var(--c);color:#1a0308}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--c),var(--violet));box-shadow:0 0 14px rgba(34,211,238,.7)}
+nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:10px clamp(14px,3vw,40px);backdrop-filter:blur(18px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--c);font-weight:700;white-space:nowrap;margin-right:10px}
+nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(14px,3vw,40px) 90px}
+section{padding:52px 0 8px;opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+section.in{opacity:1;transform:none}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 8px}
+h2{font-size:clamp(23px,2.4vw,31px);margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h2 em{font-style:normal;color:var(--c)}
+.lead{color:var(--muted);margin:0 0 22px;max-width:780px;font-size:14.5px}
+h3{font-size:17px;margin:30px 0 10px;color:var(--text)}
+h3::before{content:"";display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:-1px}
+p{margin:10px 0;color:var(--text2)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}li{margin:5px 0}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(34,211,238,.13);color:var(--c2);padding:1px 6px;border-radius:5px;border:1px solid rgba(34,211,238,.2)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.card.soft{background:rgba(255,255,255,.022)}
+.card.warn{border-color:rgba(251,113,133,.3);background:linear-gradient(160deg,rgba(251,113,133,.09),transparent)}
+.card.tip{border-color:rgba(61,220,151,.28);background:linear-gradient(160deg,rgba(61,220,151,.08),transparent)}
+.card h4{margin:0 0 8px;font-size:14.5px;color:var(--text)}
+pre{background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0;color:#c9d6ee}
+.k{color:#ff9ec7}.t{color:#7dd3fc}.s{color:#a5e887}.c{color:#5d6a83;font-style:italic}.n{color:#ffb454}.m{color:#c4b5fd}
+.anno{display:inline-block;color:var(--faint);font-size:11.5px}
+header.hero{padding:60px 0 20px}
+.hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--c),var(--c2) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--muted)}
+.pill b{color:var(--c);font-weight:700}
+.stepper{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.stage{padding:24px 20px;min-height:140px;position:relative}
+.ctrl{display:flex;gap:8px;align-items:center;padding:10px 15px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl .idx{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+[data-step]{display:none}
+[data-step].on{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.node{border:1px solid var(--line2);border-radius:9px;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:11.5px;transition:.35s;text-align:center;line-height:1.5}
+.node b{display:block;color:var(--c);font-size:11px}
+.node small{color:var(--faint);font-size:10px}
+.node.on{border-color:var(--c);box-shadow:0 0 20px rgba(34,211,238,.22)}
+.node.ok{border-color:var(--green);background:rgba(61,220,151,.1)}
+.node.bad{border-color:var(--rose);background:rgba(251,113,133,.12)}
+.arw{color:var(--faint);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:rgba(255,255,255,.04);color:var(--text);font-weight:600;font-size:12.5px}
+td{color:var(--text2)}
+td code{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.ok{color:var(--green)}.no{color:var(--rose)}.mid{color:var(--amber)}
+details{border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin:9px 0;background:rgba(255,255,255,.022)}
+details[open]{border-color:rgba(34,211,238,.38);background:rgba(34,211,238,.06)}
+summary{cursor:pointer;font-size:14px;color:var(--text2);list-style:none;display:flex;gap:10px;align-items:flex-start}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--c);color:var(--c);font-size:11px;display:grid;place-items:center;font-family:var(--mono);margin-top:3px}
+details p{padding-left:29px;margin:8px 0 2px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}
+.kv b{color:var(--c2);font-family:var(--mono);font-size:12.5px;flex:0 0 auto;min-width:90px}
+.kv span{font-size:13.5px;color:var(--text2)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:56px 0 20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <span class="brand">W07 · D2</span>
+  <a href="#s1">内存模型</a><a href="#s2">三大特性</a><a href="#s3">指令重排</a>
+  <a href="#s4">happens-before</a><a href="#s5">volatile 语义</a><a href="#s6">DCL 单例</a><a href="#s7">自测</a>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="kicker">JAVA 后端 · WEEK 07 · DAY 02</p>
+  <h1>JMM 与<em>volatile</em></h1>
+  <p class="lead">D1 讲线程怎么跑，D2 讲<b>多个线程看到的变量到底是不是同一个</b>。JMM 是并发的地基：可见性、有序性、happens-before、内存屏障，面试里那些"为什么会拿到 null / 为什么会死循环"的怪问题，答案全在这一页。</p>
+  <div class="meta">
+    <span class="pill">W07 · D2</span><span class="pill">预计 <b>3 h</b></span><span class="pill">产出：<b>DCL 单例 + 无锁可见性实验</b></span>
+  </div>
+</header>
+
+<section id="s1">
+  <p class="kicker">01 / MEMORY MODEL</p>
+  <h2>主内存与<em>工作内存</em></h2>
+  <p class="lead">JMM（Java Memory Model）不是"JVM 内存结构"，它是一套<b>抽象规则</b>，规定多线程读写共享变量时，什么结果是合法的。物理上并不存在"工作内存"这块内存，它是 CPU 缓存 + 寄存器的抽象。</p>
+
+  <div class="card">
+    <h4>抽象模型：每条线程一份私有副本</h4>
+    <div class="chain">
+      <div class="node"><b>线程 A</b>工作内存<small>副本 x=0</small></div>
+      <span class="arw">⇄</span>
+      <div class="node on"><b>主内存</b>共享变量<small>x=0</small></div>
+      <span class="arw">⇄</span>
+      <div class="node"><b>线程 B</b>工作内存<small>副本 x=0</small></div>
+    </div>
+    <p class="anno">线程之间不直接通信，必须经过主内存中转。A 改了副本没写回 → B 永远看不到。</p>
+    <div class="kv"><b>主内存</b><span>所有线程共享，对应堆里的对象实例、静态变量、数组元素</span></div>
+    <div class="kv"><b>工作内存</b><span>线程私有，对应 CPU 寄存器 / L1·L2 缓存 / 写缓冲区（store buffer）</span></div>
+    <div class="kv"><b>物理映射</b><span>所谓"从主内存重新读"，在 x86 上往往只是一条 <code class="i">lock</code> 前缀指令让缓存行失效（MESI）</span></div>
+  </div>
+
+  <h3>8 种内存操作</h3>
+  <p>JMM 把一次变量访问拆成 8 个原子操作，这是早期面试的标准答案，现在更常考 happens-before，但知道这 8 个词能解释"为什么 <code class="i">i++</code> 不安全"。</p>
+  <table>
+    <tr><th>操作</th><th>作用域</th><th>含义</th></tr>
+    <tr><td><code>lock</code></td><td>主内存</td><td>把变量标记为一条线程独占</td></tr>
+    <tr><td><code>unlock</code></td><td>主内存</td><td>释放独占，其他线程才能 lock</td></tr>
+    <tr><td><code>read</code></td><td>主内存</td><td>把变量值从主内存读出，供 load 使用</td></tr>
+    <tr><td><code>load</code></td><td>工作内存</td><td>把 read 的值放进工作内存的副本</td></tr>
+    <tr><td><code>use</code></td><td>工作内存</td><td>把副本值交给执行引擎（真正参与计算）</td></tr>
+    <tr><td><code>assign</code></td><td>工作内存</td><td>把执行引擎算出的值赋给副本</td></tr>
+    <tr><td><code>store</code></td><td>工作内存</td><td>把副本值传回主内存，供 write 使用</td></tr>
+    <tr><td><code>write</code></td><td>主内存</td><td>把 store 的值写入主内存变量</td></tr>
+  </table>
+
+  <div class="card soft">
+    <h4>必须记住的 4 条约束</h4>
+    <div class="kv"><b>成对出现</b><span><code class="i">read+load</code>、<code class="i">store+write</code> 必须成对、按序执行（中间可插其他指令，但这两步不能拆）</span></div>
+    <div class="kv"><b>不许丢写</b><span>不允许线程丢弃它最近的 <code class="i">assign</code> 操作，即副本改了必须同步回主内存</span></div>
+    <div class="kv"><b>lock 清副本</b><span>对一个变量执行 <code class="i">lock</code> 会清空工作内存中该变量的副本，用之前必须重新 <code class="i">load</code></span></div>
+    <div class="kv"><b>unlock 前必刷</b><span>执行 <code class="i">unlock</code> 前，必须先把该变量 <code class="i">store+write</code> 回主内存——这就是 synchronized 可见性的由来</span></div>
+  </div>
+
+  <div class="card">
+    <h4>为什么需要 JMM</h4>
+    <p>两个目的，面试要能一句话说出来：</p>
+    <div class="kv"><b>① 屏蔽差异</b><span>不同 CPU（x86 强内存模型 / ARM 弱内存模型）、不同 OS 的缓存与重排行为不一样，JMM 给上层一个统一契约，<b>一次编写到处运行</b></span></div>
+    <div class="kv"><b>② 规定重排</b><span>明确告诉编译器和 CPU：哪些重排允许、哪些禁止，从而在"性能"和"正确性"之间划一条线</span></div>
+    <p class="anno">注意：JMM 只约束<b>共享变量</b>的读写。局部变量在栈上，天然线程私有，不在讨论范围。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <p class="kicker">02 / THREE PROPERTIES</p>
+  <h2>原子性、可见性、<em>有序性</em></h2>
+  <p class="lead">并发 bug 只有这三类。面试时先报名字，再报"谁负责保证"，最后给一个反例，就是满分回答。</p>
+
+  <table>
+    <tr><th>特性</th><th>一句话定义</th><th>谁来保证</th></tr>
+    <tr><td>原子性</td><td>一个或多个操作要么全做，要么全不做，中间不被插队</td><td><code>synchronized</code>、<code>Lock</code>、<code>CAS</code>、<code>AtomicXxx</code></td></tr>
+    <tr><td>可见性</td><td>一个线程改了共享变量，另一个线程能立刻看到</td><td><code>volatile</code>、<code>synchronized</code>、<code>final</code></td></tr>
+    <tr><td>有序性</td><td>程序执行的顺序按代码先后（在本线程内看起来如此）</td><td><code>volatile</code>、<code>synchronized</code>、happens-before</td></tr>
+  </table>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>原子性</h4>
+      <p>JMM 只保证<b>基本类型（除 long/double 外）的读写</b>是原子的。像 <code class="i">i++</code> 这种"读-改-写"三步复合操作，天生不原子。</p>
+      <pre style="margin:8px 0 0"><span class="c">// 32 位机上，非 volatile 的 long/double</span>
+<span class="c">// 读写可能被拆成两次 32 位操作</span>
+<span class="k">long</span> v = <span class="n">0L</span>;   <span class="c">// 可能读到"高32位新、低32位旧"</span>
+<span class="c">// 加 volatile 后 HotSpot 保证 64 位读写原子</span></pre>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>可见性</h4>
+      <p>没有同步手段时，线程 B 可能永远读自己缓存里的旧值。这就是"死循环"经典 bug：</p>
+      <pre style="margin:8px 0 0"><span class="k">static boolean</span> flag = <span class="k">false</span>;
+<span class="c">// 线程 A：while(!flag){}  ← JIT 可能把 flag 提到寄存器</span>
+<span class="c">// 线程 B：flag = true;    ← 主线程永不可见</span>
+<span class="c">// 修复：static volatile boolean flag;</span></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4>有序性：单线程内也"看起来有序"</h4>
+    <p>Java 允许编译器和 CPU 重排指令，但必须遵守 <b>as-if-serial</b>：<b>单线程</b>的执行结果不能变。所以你在一个线程里写 <code class="i">a=1; b=2;</code> 永远观察不到 <code class="i">b=2</code> 先执行的效果——但换个线程看就不一定了。</p>
+    <div class="kv"><b>as-if-serial</b><span>只对单线程负责，多线程之间的顺序 JMM 不管</span></div>
+    <div class="kv"><b>数据依赖</b><span>有依赖的指令不会被重排（写后读、写后写、读后写）</span></div>
+    <div class="kv"><b>控制依赖</b><span>没有数据依赖、只有控制依赖的语句<b>可以</b>重排，这是 DCL 出错的根源</span></div>
+  </div>
+
+  <div class="card tip">
+    <h4>一句话总结（可以直接背）</h4>
+    <p><b>synchronized 三者全保证；volatile 只保证可见性 + 有序性，不保证原子性；CAS/Atomic 保证单个变量的原子性，但保证不了多个变量之间的原子性。</b></p>
+  </div>
+</section>
+
+<section id="s3">
+  <p class="kicker">03 / REORDERING</p>
+  <h2>指令重排：<em>三种来源</em></h2>
+  <p class="lead">重排不是 bug，是性能优化。问题在于它只在单线程视角下"无害"，多线程共享数据时就可能翻车。</p>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① 重排的三个来源</b></p>
+        <table style="margin:8px 0 0">
+          <tr><th>类型</th><th>谁在做</th><th>例子</th></tr>
+          <tr><td>编译器重排</td><td>javac / JIT C2</td><td>把循环内不变的计算提出来；调整无依赖语句顺序</td></tr>
+          <tr><td>CPU 指令重排</td><td>处理器的乱序执行（OOO）</td><td>x86 只允许 StoreLoad 重排，ARM 允许更多</td></tr>
+          <tr><td>内存系统重排</td><td>store buffer / 缓存一致性延迟</td><td>写还在缓冲区没落 L1，读已经先看到了旧值</td></tr>
+        </table>
+        <p class="anno">第三种最隐蔽：指令顺序没变，但"写入对其他核可见"的时间点变了。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② 经典反例：x、y 都等于 0</b></p>
+        <pre style="margin:0"><span class="c">// 初始 a=0, b=0, x=0, y=0</span>
+<span class="c">// 线程 A                // 线程 B</span>
+a = <span class="n">1</span>;                   b = <span class="n">1</span>;
+x = b;                   y = a;
+
+<span class="c">// 直觉：x、y 至少有一个是 1</span>
+<span class="c">// 实际：x=0 且 y=0 完全可能出现</span></pre>
+        <p>因为 <code class="i">a=1</code> 与 <code class="i">x=b</code> 之间<b>没有数据依赖</b>，编译器/CPU 可以把 <code class="i">x=b</code> 提到前面。两个线程都这么干，就都读到了 0。</p>
+        <p class="anno">这个例子来自 JSR-133 的 "causality test cases"，是证明"程序顺序 ≠ 执行顺序"的最小样本。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ 为什么会允许这种重排</b></p>
+        <div class="chain">
+          <div class="node">源码顺序</div><span class="arw">javac →</span>
+          <div class="node">字节码</div><span class="arw">JIT →</span>
+          <div class="node on">机器码（已重排）</div><span class="arw">CPU →</span>
+          <div class="node">乱序执行</div>
+        </div>
+        <p>整条链路上每一层都在做优化：javac 基本不重排（保守），<b>JIT 的 C2 才会做激进优化</b>（指令调度、循环展开、锁消除、标量替换）。所以同一个 bug 在 `-Xint` 下复现不了、开了 JIT 才出现，是正常现象。</p>
+        <div class="kv"><b>复现技巧</b><span>加 <code class="i">-Xcomp</code> 强制编译，或用 JCStress 压测，别靠"跑一万次没出"下结论</span></div>
+        <div class="kv"><b>观测点</b><span>重排问题<b>不可复现</b>才是常态，所以只能靠规则（happens-before）证明安全，不能靠测试</span></div>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ 怎么禁止重排：内存屏障</b></p>
+        <table style="margin:8px 0 0">
+          <tr><th>屏障</th><th>作用</th><th>x86 是否有指令</th></tr>
+          <tr><td>LoadLoad</td><td>保证前面的读先于后面的读</td><td>天然保证（无指令）</td></tr>
+          <tr><td>StoreStore</td><td>保证前面的写先于后面的写</td><td>天然保证（无指令）</td></tr>
+          <tr><td>LoadStore</td><td>保证前面的读先于后面的写</td><td>天然保证（无指令）</td></tr>
+          <tr><td>StoreLoad</td><td>保证前面的写先于后面的读</td><td class="no">需要 <code>mfence</code> / <code>lock addl</code></td></tr>
+        </table>
+        <p class="anno">x86 是 TSO（强内存模型），只允许 StoreLoad 重排，所以 JIT 在 x86 上只需为 volatile 写插入一个 StoreLoad 屏障，开销远小于 ARM。</p>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 4</span></div>
+  </div>
+</section>
+
+<section id="s4">
+  <p class="kicker">04 / HAPPENS-BEFORE</p>
+  <h2>happens-before <em>八条规则</em></h2>
+  <p class="lead">这是 JMM 的核心。定义：如果 A happens-before B，那么 A 的结果对 B 可见，且 A 在 B 之前执行（<b>不要求物理上真的先执行</b>，只要求"看起来像"）。</p>
+
+  <table>
+    <tr><th>#</th><th>规则</th><th>人话解释</th></tr>
+    <tr><td>1</td><td>程序顺序规则</td><td>同一个线程里，写在前面的一定 hb 写在后面的（单线程内不许感知到重排）</td></tr>
+    <tr><td>2</td><td>监视器锁规则</td><td>对同一个锁，解锁 hb 于后续的加锁——所以 synchronized 能传递可见性</td></tr>
+    <tr><td>3</td><td>volatile 变量规则</td><td>对同一个 volatile 变量的写 hb 于后续的读——这就是 volatile 可见性的全部来源</td></tr>
+    <tr><td>4</td><td>线程启动规则</td><td><code>Thread.start()</code> hb 于新线程里的任何操作——启动前赋的值，子线程一定看得见</td></tr>
+    <tr><td>5</td><td>线程终止规则</td><td>线程里的所有操作 hb 于其他线程从 <code>join()</code> 返回——join 之后能拿到结果</td></tr>
+    <tr><td>6</td><td>线程中断规则</td><td>对线程调用 <code>interrupt()</code> hb 于被中断线程检测到中断（抛异常或 isInterrupted 返回 true）</td></tr>
+    <tr><td>7</td><td>对象终结规则</td><td>一个对象的构造函数执行结束 hb 于它的 <code>finalize()</code> 开始</td></tr>
+    <tr><td>8</td><td>传递性</td><td>A hb B 且 B hb C，则 A hb C——这条让前 7 条可以串起来用</td></tr>
+  </table>
+
+  <div class="card">
+    <h4>用传递性推一个真实结论</h4>
+    <pre style="margin:8px 0 0"><span class="c">// 线程 A</span>
+data = <span class="n">42</span>;              <span class="c">// ① 普通写</span>
+ready = <span class="k">true</span>;           <span class="c">// ② volatile 写</span>
+
+<span class="c">// 线程 B</span>
+<span class="k">if</span> (ready) {           <span class="c">// ③ volatile 读</span>
+    <span class="m">print</span>(data);        <span class="c">// ④ 一定打印 42</span>
+}</pre>
+    <p>推导：① hb ②（程序顺序），② hb ③（volatile 规则），③ hb ④（程序顺序），由传递性得 ① hb ④。<b>所以普通变量 data 也安全地"顺带"可见了</b>。</p>
+    <p class="anno">这就是"volatile 写之前的操作，对读之后的线程全部可见"的原理，也是 DCL 加 volatile 能修好问题的根据。</p>
+  </div>
+
+  <div class="card warn">
+    <h4>三个常见误区</h4>
+    <div class="kv"><b>≠ 时间先后</b><span>happens-before 不是"物理时间早"，是"可见性保证"。两条无关联的操作之间可以任意重排</span></div>
+    <div class="kv"><b>≠ 全序</b><span>两个线程之间没有 hb 关系时，谁先谁后是不确定的，这叫数据竞争（data race）</span></div>
+    <div class="kv"><b>volatile 只对同一变量</b><span>volatile 规则要求"同一个 volatile 变量"，写 v1 读 v2 之间不建立 hb</span></div>
+  </div>
+</section>
+
+<section id="s5">
+  <p class="kicker">05 / VOLATILE</p>
+  <h2>volatile 的<em>三层语义</em></h2>
+  <p class="lead">volatile 常被简单说成"保证可见性"，但面试深挖会问：怎么保证的？禁的是什么重排？为什么不能替代锁？</p>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>① 可见性</h4>
+      <p>写：<b>立即</b>刷回主内存，并让其他核的缓存行失效。<br>读：<b>强制</b>从主内存重新读，不用寄存器/缓存里的旧值。</p>
+      <p class="anno">实现上，x86 的 volatile 写编译成 <code class="i">mov</code> + <code class="i">lock addl $0,0(%rsp)</code>，用 lock 前缀触发缓存一致性协议。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>② 有序性（禁重排）</h4>
+      <p>JMM 的保守策略，在 volatile 读写前后插入四种屏障：</p>
+      <pre style="margin:8px 0 0"><span class="c">// volatile 写</span>
+StoreStore
+<span class="c">// volatile write</span>
+StoreLoad   <span class="c">// ★ 唯一有实际指令的</span>
+
+<span class="c">// volatile 读</span>
+<span class="c">// volatile read</span>
+LoadLoad
+LoadStore</pre>
+    </div>
+  </div>
+
+  <h3>③ 不保证原子性：拆开 <code class="i">i++</code></h3>
+  <p>这是最高频的陷阱题。<code class="i">volatile int i; i++;</code> 依然会丢更新，因为 <code class="i">i++</code> 在字节码层面是三步。</p>
+  <pre><span class="k">public void</span> <span class="m">inc</span>() { i++; }
+
+<span class="c">// javap -c 得到的字节码</span>
+aload_0
+dup
+getfield  #<span class="n">7</span>    <span class="c">// ① 读：把 i 从堆读到操作数栈</span>
+iconst_1
+iadd              <span class="c">// ② 改：栈顶值 +1</span>
+putfield  #<span class="n">7</span>    <span class="c">// ③ 写：写回堆内存</span>
+<span class="k">return</span></pre>
+  <div class="card warn">
+    <h4>三步之间可以被任意插队</h4>
+    <p>两个线程同时执行到 ①，都读到 <code class="i">i=5</code>，各自 +1 得到 6，先后 putfield 写入 6。<b>两次自增，结果只加了 1</b>。volatile 保证的是每次 getfield/putfield 都读到最新、写完立刻可见，但保证不了"读-改-写"这一整段不被打断。</p>
+    <div class="kv"><b>正确做法</b><span><code class="i">AtomicInteger.incrementAndGet()</code>（CAS 自旋）或 <code class="i">synchronized</code></span></div>
+    <div class="kv"><b>LongAdder</b><span>高并发计数优先 <code class="i">LongAdder</code>，分段 Cell 累加，比 AtomicLong 的 CAS 争抢快一个量级</span></div>
+  </div>
+
+  <table>
+    <tr><th>场景</th><th>volatile 够用吗</th><th>说明</th></tr>
+    <tr><td>状态标志位（<code>boolean running</code>）</td><td class="ok">够</td><td>只有单个写、多个读，典型的可见性需求</td></tr>
+    <tr><td>一次性安全发布（DCL 单例）</td><td class="ok">够</td><td>写一次、读多次，靠禁重排防止半初始化</td></tr>
+    <tr><td>计数器 <code>i++</code></td><td class="no">不够</td><td>复合操作，需要 CAS 或锁</td></tr>
+    <tr><td>依赖前值的判断（<code>if (i&lt;10) i++</code>）</td><td class="no">不够</td><td>check-then-act，中间可能被改</td></tr>
+    <tr><td>需要原子地改多个变量</td><td class="no">不够</td><td>volatile 没有互斥语义，必须用锁</td></tr>
+  </table>
+</section>
+
+<section id="s6">
+  <p class="kicker">06 / DCL</p>
+  <h2>DCL 单例：<em>半初始化对象</em></h2>
+  <p class="lead">双重检查锁（Double-Checked Locking）是 volatile 最经典的应用场景，也是"不加重排保护就会出错"的最佳证据。</p>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① 看起来没问题的版本（错误）</b></p>
+        <pre style="margin:0"><span class="k">public class</span> <span class="t">Singleton</span> {
+    <span class="k">private static</span> <span class="t">Singleton</span> instance;   <span class="c">// ← 少了一个 volatile</span>
+
+    <span class="k">public static</span> <span class="t">Singleton</span> <span class="m">getInstance</span>() {
+        <span class="k">if</span> (instance == <span class="k">null</span>) {              <span class="c">// 第一次检查：避免每次都加锁</span>
+            <span class="k">synchronized</span> (<span class="t">Singleton</span>.<span class="k">class</span>) {
+                <span class="k">if</span> (instance == <span class="k">null</span>) {          <span class="c">// 第二次检查：防止重复创建</span>
+                    instance = <span class="k">new</span> <span class="t">Singleton</span>();  <span class="c">// ★ 祸根在这一行</span>
+                }
+            }
+        }
+        <span class="k">return</span> instance;
+    }
+}</pre>
+        <p class="anno">单线程下 100% 正确，多线程下小概率拿到"字段全是默认值"的对象——而且只在 JIT 编译后才出现。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② <code>new</code> 其实是三步</b></p>
+        <pre style="margin:0"><span class="c">// instance = new Singleton(); 对应的伪指令</span>
+memory = <span class="m">allocate</span>();         <span class="c">// 1. 分配内存，此时字段都是 0/null</span>
+<span class="m">ctorInstance</span>(memory);        <span class="c">// 2. 调用构造器，执行初始化</span>
+instance = memory;           <span class="c">// 3. 把引用赋给静态变量</span></pre>
+        <div class="chain">
+          <div class="node">分配内存<small>字段=0</small></div><span class="arw">→</span>
+          <div class="node">执行构造器<small>字段=真值</small></div><span class="arw">→</span>
+          <div class="node">赋值引用<small>instance≠null</small></div>
+        </div>
+        <p><b>2 和 3 之间没有数据依赖</b>，所以可以被重排成 <code class="i">1 → 3 → 2</code>。</p>
+        <p>此时：线程 A 执行完 1、3，还没执行 2，<code class="i">instance</code> 已经非 null。线程 B 走到第一次检查，看到 <code class="i">instance != null</code>，<b>直接返回一个构造器还没跑完的对象</b>——里面的 <code class="i">List</code> 是 null，用的时候就 NPE。</p>
+        <p class="anno">这就是著名的"半初始化对象 / unsafe publication"，也是 JSR-133 专门修的问题。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ 正确版：加 volatile</b></p>
+        <pre style="margin:0"><span class="k">public class</span> <span class="t">Singleton</span> {
+    <span class="k">private static volatile</span> <span class="t">Singleton</span> instance;  <span class="c">// ★ 只多这两个字</span>
+
+    <span class="k">public static</span> <span class="t">Singleton</span> <span class="m">getInstance</span>() {
+        <span class="t">Singleton</span> tmp = instance;               <span class="c">// 局部变量：只读一次，性能更好</span>
+        <span class="k">if</span> (tmp == <span class="k">null</span>) {
+            <span class="k">synchronized</span> (<span class="t">Singleton</span>.<span class="k">class</span>) {
+                tmp = instance;
+                <span class="k">if</span> (tmp == <span class="k">null</span>) {
+                    instance = tmp = <span class="k">new</span> <span class="t">Singleton</span>();
+                }
+            }
+        }
+        <span class="k">return</span> tmp;
+    }
+}</pre>
+        <p>volatile 在 <code class="i">instance = memory</code> 之前插入 <b>StoreStore</b> 屏障，禁止"赋值"跑到"初始化"前面。</p>
+        <p>配合 happens-before 的传递性：线程 A 的构造器执行 → hb 到 volatile 写 → hb 到线程 B 的 volatile 读，<b>B 一定看到完整的对象</b>。</p>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ 面试加分：更好的写法</b></p>
+        <pre style="margin:0"><span class="c">// 方案一：静态内部类（延迟加载 + 类加载机制保证线程安全）</span>
+<span class="k">public class</span> <span class="t">Singleton</span> {
+    <span class="k">private static class</span> <span class="t">Holder</span> {
+        <span class="k">static final</span> <span class="t">Singleton</span> INSTANCE = <span class="k">new</span> <span class="t">Singleton</span>();
+    }
+    <span class="k">public static</span> <span class="t">Singleton</span> <span class="m">getInstance</span>() { <span class="k">return</span> <span class="t">Holder</span>.INSTANCE; }
+}
+
+<span class="c">// 方案二：枚举（《Effective Java》推荐，天然防反射、防反序列化破坏）</span>
+<span class="k">public enum</span> <span class="t">Singleton</span> { INSTANCE; }</pre>
+        <div class="kv"><b>DCL 还有用吗</b><span>有。需要"懒加载 + 可传参构造"时仍然用它；静态内部类不能带参数</span></div>
+        <div class="kv"><b>为什么内部类安全</b><span>JVM 保证 <code class="i">&lt;clinit&gt;</code> 只执行一次，且由类加载锁保证可见性，不需要 volatile</span></div>
+        <div class="kv"><b>枚举为什么最稳</b><span>反射 <code class="i">newInstance</code> 对枚举直接抛异常，反序列化返回同一实例</span></div>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 4</span></div>
+  </div>
+</section>
+
+<section id="s7">
+  <p class="kicker">07 / SELF CHECK</p>
+  <h2>今天的<em>自测</em></h2>
+  <details><summary>JMM 是什么？和 JVM 内存结构有什么区别？</summary><p>JMM 是 Java 内存模型，一套关于多线程读写共享变量的抽象规则，规定了可见性、有序性和 happens-before。JVM 内存结构（堆、栈、方法区）是运行时数据区的物理划分。前者管"什么时候能看到"，后者管"存在哪"。</p></details>
+  <details><summary>为什么需要工作内存这个概念？</summary><p>它是 CPU 寄存器、L1/L2 缓存和写缓冲区的抽象。引入它是为了在模型层面描述"线程私有副本"导致的数据不一致，从而定义 read/load/store/write 这些操作和同步规则。物理上并不存在一块叫工作内存的区域。</p></details>
+  <details><summary>8 种内存操作里，哪两组必须成对出现？</summary><p>read + load（主内存到工作内存）和 store + write（工作内存到主内存）。另外 lock 会清空工作内存副本，unlock 前必须先 store+write 刷回主内存，这正是 synchronized 可见性的来源。</p></details>
+  <details><summary>volatile 能保证原子性吗？</summary><p>不能。它只保证单次读或单次写的原子性与可见性。i++ 是 getfield/iadd/putfield 三步，volatile 管不住中间的插队，多线程下会丢更新，必须用 AtomicInteger 或加锁。</p></details>
+  <details><summary>为什么 long/double 的读写可能不原子？</summary><p>在 32 位 JVM 上，64 位值的读写要被拆成两次 32 位操作，JLS 允许这种拆分（非 volatile 时），可能出现"高 32 位是新的、低 32 位是旧的"。加 volatile 后 HotSpot 保证 64 位读写原子。</p></details>
+  <details><summary>happens-before 是"先执行"的意思吗？</summary><p>不是。它表达的是可见性与顺序约束：A hb B 意味着 A 的结果对 B 可见，且 A 不会被重排到 B 之后。物理上 A 是否真的先执行并不要求，两条没有 hb 关系的操作可以任意重排。</p></details>
+  <details><summary>volatile 写和读分别插入哪些屏障？</summary><p>写之前 StoreStore，写之后 StoreLoad；读之后 LoadLoad 和 LoadStore。这是 JMM 的保守策略。x86 是 TSO 模型，只有 StoreLoad 需要真正的指令（mfence 或 lock addl），其余三种天然满足。</p></details>
+  <details><summary>DCL 单例为什么必须加 volatile？</summary><p>new 分为分配内存、执行构造器、赋值引用三步，第 2、3 步可能重排。重排后另一个线程会在第一次检查时看到 instance 非 null，但对象还没初始化完，从而拿到半初始化对象。volatile 在赋值前插 StoreStore 屏障，禁止这个重排。</p></details>
+  <details><summary>不加 volatile 的 DCL 为什么很难复现？</summary><p>因为它依赖 JIT 的重排优化，解释执行（-Xint）下几乎不会出现。而且窗口极短，取决于 CPU 缓存与线程调度。正确的验证方式是 JCStress 压测或直接看字节码/汇编，不能靠"跑了很多次没问题"。</p></details>
+  <details><summary>除了 volatile，还有什么方式保证可见性？</summary><p>synchronized（unlock 前强制刷回主内存，lock 时清空副本）、Lock 的 lock/unlock（AQS 内部用 volatile state + CAS）、final 字段（构造完成后对其它线程可见）、以及 AtomicXxx 系列（底层是 volatile + CAS）。</p></details>
+  <details><summary>为什么说 volatile 不能替代锁？</summary><p>锁提供互斥（临界区只能一个线程进）和原子性，volatile 只提供可见性和有序性。像 check-then-act、多变量一致性、i++ 这类复合操作，volatile 都无能为力。适用场景只有：一写多读的状态标志、一次性安全发布。</p></details>
+
+  <div class="card tip" style="margin-top:26px">
+    <h4>D2 完成标准</h4>
+    <ul>
+      <li>能画主内存/工作内存模型，说出 8 种操作，并解释 lock 清副本、unlock 前必刷</li>
+      <li>能分别举出原子性、可见性、有序性各一个反例，并说出谁来保证</li>
+      <li>能画出 volatile 读写前后的四种屏障，并说明 x86 上为什么只需 StoreLoad</li>
+      <li>能默写 DCL 错误版与正确版，讲清 new 的三步和重排窗口</li>
+      <li>能用字节码解释 <code class="i">i++</code> 为什么不原子</li>
+    </ul>
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">全中 → 进 D3（synchronized 与 AQS）。</p>
+  </div>
+</section>
+
+<footer>W07 · D2 · JMM 与 volatile　|　本页离线可用，直接双击打开</footer>
+</main>
+
+<script>
+const bar=document.getElementById('bar');
+addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(scrollY/Math.max(1,h)*100)+'%';},{passive:true});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.06});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-stepper]').forEach(root=>{
+  const stage=root.querySelector('.stage');
+  const items=[...stage.querySelectorAll('[data-step]')];
+  if(!items.length)return;
+  const max=Math.max(...items.map(i=>+i.dataset.step));
+  const idxEl=root.querySelector('.idx');
+  const bP=root.querySelector('[data-act="prev"]'),bN=root.querySelector('[data-act="next"]'),
+        bL=root.querySelector('[data-act="play"]'),bR=root.querySelector('[data-act="reset"]');
+  let cur=0,timer=null;
+  function render(){items.forEach(el=>el.classList.toggle('on',+el.dataset.step<=cur));
+    idxEl.textContent=cur+' / '+max;bP.disabled=cur===0;bN.disabled=cur===max;if(cur===max)stop();}
+  function go(n){cur=Math.max(0,Math.min(max,n));render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}bL.textContent='▶ 播放';}
+  function play(){if(timer){stop();return;}if(cur>=max)cur=0;bL.textContent='❚❚ 暂停';
+    timer=setInterval(()=>{if(cur>=max){stop();return;}go(cur+1);},1600);go(cur+1);}
+  bP.onclick=()=>{stop();go(cur-1);};bN.onclick=()=>{stop();go(cur+1);};
+  bL.onclick=play;bR.onclick=()=>{stop();go(0);};render();
+});
+</script>
+</body>
+</html>

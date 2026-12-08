@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W08 · D6 · 周项目与模拟面试</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1728;--panel2:#101c31;--line:rgba(151,171,209,.15);--line2:rgba(151,171,209,.28);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#2dd4bf;--c2:#99f6e4;--green:#3ddc97;--cyan:#22d3ee;--violet:#a78bfa;--rose:#fb7185;--amber:#f59e0b;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(45,212,191,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.07),transparent 62%);background-attachment:fixed}
+a{color:inherit}::selection{background:var(--c);color:#03201c}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--c),var(--violet));box-shadow:0 0 14px rgba(45,212,191,.6)}
+nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;padding:10px clamp(14px,3vw,40px);backdrop-filter:blur(18px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--c);font-weight:700;white-space:nowrap;margin-right:10px}
+nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:8px;white-space:nowrap;transition:.2s}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(14px,3vw,40px) 90px}
+section{padding:52px 0 8px;opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+section.in{opacity:1;transform:none}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 8px}
+h2{font-size:clamp(23px,2.4vw,31px);margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h2 em{font-style:normal;color:var(--c)}
+.lead{color:var(--muted);margin:0 0 22px;max-width:780px;font-size:14.5px}
+h3{font-size:17px;margin:30px 0 10px;color:var(--text)}
+h3::before{content:"";display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:-1px}
+p{margin:10px 0;color:var(--text2)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}li{margin:5px 0}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(45,212,191,.12);color:var(--c2);padding:1px 6px;border-radius:5px;border:1px solid rgba(45,212,191,.24)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.card.soft{background:rgba(255,255,255,.022)}
+.card.warn{border-color:rgba(251,113,133,.3);background:linear-gradient(160deg,rgba(251,113,133,.09),transparent)}
+.card.tip{border-color:rgba(61,220,151,.28);background:linear-gradient(160deg,rgba(61,220,151,.08),transparent)}
+.card h4{margin:0 0 8px;font-size:14.5px;color:var(--text)}
+pre{background:#080e1a;border:1px solid var(--line);border-radius:12px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0;color:#c9d6ee}
+.k{color:#ff9ec7}.t{color:#7dd3fc}.s{color:#a5e887}.c{color:#5d6a83;font-style:italic}.n{color:#ffb454}.m{color:#c4b5fd}
+.anno{display:inline-block;color:var(--faint);font-size:11.5px}
+header.hero{padding:60px 0 20px}
+.hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.1;margin:0 0 14px;letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--c),var(--c2) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 22px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:99px;padding:5px 13px;font-size:12px;color:var(--muted)}
+.pill b{color:var(--c);font-weight:700}
+.stepper{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.stage{padding:24px 20px;min-height:140px;position:relative}
+.ctrl{display:flex;gap:8px;align-items:center;padding:10px 15px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text2);border-radius:8px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.2s}
+.ctrl button:hover{background:rgba(255,255,255,.1);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:not-allowed}
+.ctrl .idx{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+[data-step]{display:none}
+[data-step].on{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.node{border:1px solid var(--line2);border-radius:9px;padding:8px 12px;background:var(--panel2);font-family:var(--mono);font-size:11.5px;transition:.35s;text-align:center;line-height:1.5}
+.node b{display:block;color:var(--c);font-size:11px}
+.node small{color:var(--faint);font-size:10px}
+.node.on{border-color:var(--c);box-shadow:0 0 20px rgba(45,212,191,.2)}
+.node.ok{border-color:var(--green);background:rgba(61,220,151,.1)}
+.node.bad{border-color:var(--rose);background:rgba(251,113,133,.12)}
+.arw{color:var(--faint);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:rgba(255,255,255,.04);color:var(--text);font-weight:600;font-size:12.5px}
+td{color:var(--text2)}
+td code{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.ok{color:var(--green)}.no{color:var(--rose)}.mid{color:var(--amber)}
+details{border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin:9px 0;background:rgba(255,255,255,.022)}
+details[open]{border-color:rgba(45,212,191,.4);background:rgba(45,212,191,.05)}
+summary{cursor:pointer;font-size:14px;color:var(--text2);list-style:none;display:flex;gap:10px;align-items:flex-start}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"?";flex:0 0 auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--c);color:var(--c);font-size:11px;display:grid;place-items:center;font-family:var(--mono);margin-top:3px}
+details p{padding-left:29px;margin:8px 0 2px;font-size:13.5px}
+details ul{padding-left:49px;margin:6px 0 2px;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}
+.kv b{color:var(--c2);font-family:var(--mono);font-size:12.5px;flex:0 0 auto;min-width:90px}
+.kv span{font-size:13.5px;color:var(--text2)}
+footer{text-align:center;color:var(--faint);font-size:12px;padding:56px 0 20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <span class="brand">W08 · D6</span>
+  <a href="#s1">项目 A：监控工具</a><a href="#s2">项目 B：mini-IOC</a><a href="#s3">简历写法</a>
+  <a href="#s4">自述脚本</a><a href="#s5">模拟面试</a>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="kicker">JAVA 后端 · WEEK 08 · DAY 06</p>
+  <h1>周项目与<em>模拟面试</em></h1>
+  <p class="lead">前五天都是输入，今天全部转成<b>可展示的产出</b>：两个能跑的小项目、两段能写进简历的文案、一份 15 分钟的讲述脚本、15 道本周高频题的答题要点。</p>
+  <div class="meta">
+    <span class="pill">W08 · D6</span><span class="pill">预计 <b>4 h</b></span><span class="pill">产出：<b>2 个项目 + 简历文案</b></span>
+  </div>
+</header>
+
+<section id="s1">
+  <p class="kicker">01 / PROJECT A</p>
+  <h2>项目 A：<em>JVM 监控小工具</em></h2>
+  <p class="lead">需求：每 10 秒采集一次堆内存、线程数、GC 次数，输出成控制台表格（或一个极简 HTTP 页面）。只用 JDK 自带 API，不引任何第三方依赖——面试时这一点很关键，说明你懂 JMX 而不是只会调现成轮子。</p>
+
+  <div class="card">
+    <h4>三个 MXBean 各管什么</h4>
+    <div class="kv"><b>MemoryMXBean</b><span>堆/非堆的 used、committed、max；<code class="i">getHeapMemoryUsage()</code> 返回 <code class="i">MemoryUsage</code></span></div>
+    <div class="kv"><b>ThreadMXBean</b><span>当前线程数、峰值、守护线程数、累计启动数；还能 <code class="i">findDeadlockedThreads()</code></span></div>
+    <div class="kv"><b>GarbageCollectorMXBean</b><span>每个收集器的<b>累计</b>次数与耗时，注意是累计值，要自己做差分</span></div>
+  </div>
+
+  <pre><span class="k">public class</span> <span class="t">JvmSampler</span> <span class="k">implements</span> <span class="t">Runnable</span> {
+
+    <span class="k">private final</span> <span class="t">MemoryMXBean</span> memory = <span class="t">ManagementFactory</span>.<span class="m">getMemoryMXBean</span>();
+    <span class="k">private final</span> <span class="t">ThreadMXBean</span> threads = <span class="t">ManagementFactory</span>.<span class="m">getThreadMXBean</span>();
+    <span class="k">private final</span> <span class="t">List</span>&lt;<span class="t">GarbageCollectorMXBean</span>&gt; gcs =
+            <span class="t">ManagementFactory</span>.<span class="m">getGarbageCollectorMXBeans</span>();
+
+    <span class="k">private long</span> lastGcCount = -<span class="n">1</span>, lastGcTime = -<span class="n">1</span>;
+    <span class="k">private long</span> lastTs = <span class="t">System</span>.<span class="m">currentTimeMillis</span>();
+
+    <span class="m">@Override</span>
+    <span class="k">public void</span> <span class="m">run</span>() {
+        <span class="t">MemoryUsage</span> heap = memory.<span class="m">getHeapMemoryUsage</span>();
+        <span class="k">long</span> usedMb  = heap.<span class="m">getUsed</span>()  &gt;&gt; <span class="n">20</span>;
+        <span class="k">long</span> maxMb   = heap.<span class="m">getMax</span>()   &gt;&gt; <span class="n">20</span>;      <span class="c">// 未设上限时返回 -1</span>
+
+        <span class="k">long</span> gcCount = <span class="n">0</span>, gcTime = <span class="n">0</span>;
+        <span class="k">for</span> (<span class="t">GarbageCollectorMXBean</span> gc : gcs) {
+            <span class="k">long</span> c = gc.<span class="m">getCollectionCount</span>();
+            <span class="k">long</span> t = gc.<span class="m">getCollectionTime</span>();
+            <span class="k">if</span> (c &gt; <span class="n">0</span>) gcCount += c;
+            <span class="k">if</span> (t &gt; <span class="n">0</span>) gcTime  += t;            <span class="c">// 不支持时返回 -1，别直接累加</span>
+        }
+
+        <span class="k">long</span> now = <span class="t">System</span>.<span class="m">currentTimeMillis</span>();
+        <span class="k">long</span> dGc   = lastGcCount &lt; <span class="n">0</span> ? <span class="n">0</span> : gcCount - lastGcCount;
+        <span class="k">long</span> dTime = lastGcCount &lt; <span class="n">0</span> ? <span class="n">0</span> : gcTime  - lastGcTime;
+        <span class="k">double</span> pct = maxMb &gt; <span class="n">0</span> ? usedMb * <span class="n">100.0</span> / maxMb : <span class="n">0</span>;
+
+        <span class="t">System</span>.out.<span class="m">printf</span>(
+            <span class="s">"[%tT] heap=%4d/%4dMB (%5.1f%%) live=%3d peak=%3d gc=+%d次/+%dms 累计=%d次%n"</span>,
+            <span class="k">new</span> <span class="t">Date</span>(now), usedMb, maxMb, pct,
+            threads.<span class="m">getThreadCount</span>(), threads.<span class="m">getPeakThreadCount</span>(),
+            dGc, dTime, gcCount);
+
+        <span class="k">if</span> (now - lastTs &gt; <span class="n">600_000</span>) {               <span class="c">// 峰值每 10 分钟重置，便于观察短期波动</span>
+            threads.<span class="m">resetPeakThreadCount</span>();
+            lastTs = now;
+        }
+        lastGcCount = gcCount; lastGcTime = gcTime;
+    }
+
+    <span class="k">public static void</span> <span class="t">ScheduledExecutorService</span> <span class="m">start</span>() {
+        <span class="t">ScheduledExecutorService</span> ses = <span class="t">Executors</span>.<span class="m">newSingleThreadScheduledExecutor</span>(r -&gt; {
+            <span class="t">Thread</span> t = <span class="k">new</span> <span class="t">Thread</span>(r, <span class="s">"jvm-sampler"</span>);
+            t.<span class="m">setDaemon</span>(<span class="k">true</span>);                            <span class="c">// 守护线程，别拖住 JVM 退出</span>
+            <span class="k">return</span> t;
+        });
+        ses.<span class="m">scheduleAtFixedRate</span>(<span class="k">new</span> <span class="t">JvmSampler</span>(), <span class="n">0</span>, <span class="n">10</span>, <span class="t">TimeUnit</span>.SECONDS);
+        <span class="k">return</span> ses;
+    }
+}</pre>
+
+  <h3>跑起来长这样</h3>
+  <pre>[09:31:20] heap= 412/2048MB ( 20.1%) live= 46 peak= 52 gc=+0次/+0ms 累计=1823次
+[09:31:30] heap= 901/2048MB ( 44.0%) live= 51 peak= 52 gc=+2次/+14ms 累计=1825次
+[09:31:40] heap=1888/2048MB ( 92.2%) live= 58 peak= 58 gc=+1次/+220ms 累计=1826次
+[09:31:50] heap= 1860/2048MB ( 90.8%) live= 57 peak= 58 gc=+9次/+3810ms 累计=1835次</pre>
+  <p class="anno">最后两行就是典型的"内存压满 + GC 密集"：used 卡在 92%，单次 GC 从 14ms 涨到 3.8s。这种趋势在真实监控里比任何单点数值都有用。</p>
+
+  <div class="card tip">
+    <h4>验收标准（自己打勾）</h4>
+    <ul>
+      <li>能定时输出，且 <code class="i">scheduleAtFixedRate</code> 抛异常后不会静默停止（任务内 try-catch 兜住）</li>
+      <li>GC 指标是<b>增量</b>而不是累计值，能说清为什么要差分</li>
+      <li>对 <code class="i">getMax() == -1</code>、<code class="i">getCollectionCount() == -1</code> 做了兜底</li>
+      <li>额外接一个 <code class="i">com.sun.management.OperatingSystemMXBean</code> 拿进程 CPU（可选加分项）</li>
+      <li>能解释为什么用守护线程、为什么单线程调度就够</li>
+    </ul>
+  </div>
+</section>
+
+<section id="s2">
+  <p class="kicker">02 / PROJECT B</p>
+  <h2>项目 B：<em>mini-IOC</em>（承接 D5）</h2>
+  <p class="lead">把 D5 的四个零件组装成可运行的最小容器，并额外加一个能证明"代理真的生效"的验证入口。项目 B 的价值不在代码量，而在<b>你能把每一行映射到 Spring 的哪个类</b>。</p>
+
+  <div class="card">
+    <h4>交付清单</h4>
+    <div class="kv"><b>注解 ×2</b><span><code class="i">@MyComponent</code>（TYPE / RUNTIME）、<code class="i">@MyAutowired</code>（FIELD / RUNTIME）</span></div>
+    <div class="kv"><b>容器 ×1</b><span><code class="i">MiniContext</code>：<code class="i">scan()</code> 注册、<code class="i">inject()</code> 注入、<code class="i">getBean(Class)</code> 取件</span></div>
+    <div class="kv"><b>Bean ×2</b><span><code class="i">UserService</code> 注入到 <code class="i">OrderService</code>（接口 + 实现各一个）</span></div>
+    <div class="kv"><b>增强 ×1</b><span>对 <code class="i">OrderService</code> 套 JDK 代理，打印方法名与耗时</span></div>
+  </div>
+
+  <pre><span class="c">// ① 两个 Bean</span>
+<span class="m">@MyComponent</span>
+<span class="k">public class</span> <span class="t">UserServiceImpl</span> <span class="k">implements</span> <span class="t">UserService</span> {
+    <span class="k">public</span> <span class="t">String</span> <span class="m">name</span>(<span class="k">long</span> id) { <span class="k">return</span> <span class="s">"user-"</span> + id; }
+}
+
+<span class="m">@MyComponent</span>
+<span class="k">public class</span> <span class="t">OrderServiceImpl</span> <span class="k">implements</span> <span class="t">OrderService</span> {
+    <span class="m">@MyAutowired</span>
+    <span class="k">private</span> <span class="t">UserService</span> userService;      <span class="c">// ★ 声明成接口，池里按接口登记才能注入成功</span>
+
+    <span class="k">public</span> <span class="t">String</span> <span class="m">create</span>(<span class="t">String</span> orderNo) {
+        <span class="t">String</span> u = userService.<span class="m">name</span>(<span class="n">1001L</span>);
+        <span class="k">return</span> <span class="s">"order:"</span> + orderNo + <span class="s">"/"</span> + u;
+    }
+}
+
+<span class="c">// ② 启动</span>
+<span class="k">public static void</span> <span class="m">main</span>(<span class="t">String</span>[] args) <span class="k">throws</span> <span class="t">Exception</span> {
+    <span class="t">MiniContext</span> ctx = <span class="k">new</span> <span class="t">MiniContext</span>();
+    ctx.<span class="m">register</span>(<span class="t">UserServiceImpl</span>.<span class="k">class</span>, <span class="t">OrderServiceImpl</span>.<span class="k">class</span>);
+    ctx.<span class="m">proxy</span>(<span class="t">OrderService</span>.<span class="k">class</span>);       <span class="c">// 先代理</span>
+    ctx.<span class="m">inject</span>();                          <span class="c">// 再注入 ← 顺序不能反</span>
+
+    <span class="t">OrderService</span> s = ctx.<span class="m">getBean</span>(<span class="t">OrderService</span>.<span class="k">class</span>);
+    <span class="t">System</span>.out.<span class="m">println</span>(s.<span class="m">create</span>(<span class="s">"A001"</span>));
+}
+
+<span class="c">// ③ 期望输出</span>
+[cost] OrderServiceImpl.create 1ms
+order:A001/user-1001</pre>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h4>必须能答的三个追问</h4>
+      <ul>
+        <li>注入的是接口类型，池里怎么找到实现？（<code class="i">getInterfaces()</code> 额外登记一份）</li>
+        <li>代理为什么不放在 <code class="i">inject()</code> 之后？（已注入的字段仍指向原对象）</li>
+        <li>两个 Bean 互相依赖会怎样？（两阶段注入能建出来，但拿到的是半成品，Spring 靠三级缓存）</li>
+      </ul>
+    </div>
+    <div class="card" style="margin:0">
+      <h4>验收标准</h4>
+      <ul>
+        <li>三个注解（含 <code class="i">@Retention</code>）齐全，能反射读到</li>
+        <li>两个 Bean 注入成功，<code class="i">userService</code> 非 null</li>
+        <li>控制台能打出 <code class="i">[cost]</code> 日志，且 <code class="i">getClass().getName()</code> 是 <code class="i">$Proxy0</code></li>
+        <li>删除 <code class="i">@MyComponent</code> 后容器能抛出可读的异常而不是 NPE</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s3">
+  <p class="kicker">03 / RESUME</p>
+  <h2>两个项目的<em>简历写法</em></h2>
+  <p class="lead">简历上最忌讳"实现了一个 IoC 容器，加深了对 Spring 的理解"。正确结构是<b>一句话说清做了什么 + 三个技术点说明怎么做 + 一个量化结果证明有效</b>。</p>
+
+  <div class="card">
+    <h4>模板</h4>
+    <pre style="margin:8px 0 0">【一句话】基于 ___ 实现了 ___，解决 ___ 问题。
+【技术点 1】用了 ___ API / 机制，具体做法是 ___。
+【技术点 2】处理了 ___ 边界 / 难点，方案是 ___。
+【技术点 3】扩展了 ___，让 ___ 成为可能。
+【量化结果】在 ___ 条件下，___ 指标从 ___ 变为 ___。</pre>
+  </div>
+
+  <h3>项目 A 示例文案</h3>
+  <div class="card soft">
+    <p><b>JVM 运行时监控组件（个人项目）</b></p>
+    <p>基于 JDK 自带 JMX 实现轻量级 JVM 监控，每 10 秒采集堆内存 / 线程数 / GC 次数并输出结构化日志，用于定位内存增长与 GC 恶化趋势。</p>
+    <ul>
+      <li>通过 <code class="i">MemoryMXBean</code>、<code class="i">ThreadMXBean</code>、<code class="i">GarbageCollectorMXBean</code> 采集指标，对 <code class="i">getMax()=-1</code>、<code class="i">getCollectionCount()=-1</code> 等未定义返回值做兜底；</li>
+      <li>GC 指标以<b>增量差分</b>呈现（累计值无法反映当前压力），峰值线程数每 10 分钟重置以观察短期波动；</li>
+      <li>用守护线程 + <code class="i">scheduleAtFixedRate</code> 调度，任务内 try-catch 防止一次异常导致整个采集静默停止。</li>
+    </ul>
+    <p class="anno">结果：在本地 2000 QPS 压测下采集开销 &lt; 0.3% CPU；凭输出定位到一次"缓存无上限导致老年代从 40% 涨到 92%"的问题。</p>
+  </div>
+
+  <h3>项目 B 示例文案</h3>
+  <div class="card soft">
+    <p><b>mini-IOC 容器（个人项目，约 120 行）</b></p>
+    <p>手写注解驱动的 IoC 容器，实现"扫描注册 → 单例管理 → 字段注入 → 动态代理增强"完整链路，用于理解 Spring 的核心机制。</p>
+    <ul>
+      <li>自定义 <code class="i">@MyComponent</code> / <code class="i">@MyAutowired</code>（RUNTIME 保留策略），通过反射 <code class="i">newInstance</code> 构建 <code class="i">ConcurrentHashMap</code> 单例池；</li>
+      <li>按类型注入并在注册时额外登记接口映射，解决"字段声明为接口导致注入 null"的问题；</li>
+      <li>用 JDK <code class="i">InvocationHandler</code> 无侵入统计方法耗时，明确"先代理后注入"的顺序约束（否则已注入字段仍指向原对象）。</li>
+    </ul>
+    <p class="anno">结果：3 个 Bean 全部注入成功，代理后 <code class="i">getClass()</code> 为 <code class="i">$Proxy0</code>，耗时统计与手写 <code class="i">System.nanoTime()</code> 误差 &lt; 1ms；整理出与 Spring 的 9 项机制对照表。</p>
+  </div>
+
+  <div class="card warn">
+    <h4>写简历的四个"别"</h4>
+    <div class="kv"><b>别写"精通"</b><span>写"熟悉 / 能独立实现"，留出被追问的空间</span></div>
+    <div class="kv"><b>别假量化</b><span>"提升 300%" 一定会被问怎么测的；用"误差 &lt; 1ms""开销 &lt; 0.3% CPU"这种可复现的口径</span></div>
+    <div class="kv"><b>别堆名词</b><span>一行里超过 4 个技术名词，面试官只会挑最虚的那个问</span></div>
+    <div class="kv"><b>别隐去规模</b><span>个人项目就写"个人项目"，别伪装成公司项目——背景一问就穿</span></div>
+  </div>
+</section>
+
+<section id="s4">
+  <p class="kicker">04 / PITCH</p>
+  <h2>项目自述 <em>15 分钟</em>脚本</h2>
+  <p class="lead">面试让你"讲讲这个项目"，多数人讲成流水账。按时间轴切五段，每段有明确目标和一句收尾，15 分钟刚好讲完且留出追问空间。</p>
+
+  <div class="stepper" data-stepper>
+    <div class="stage">
+      <div data-step="1">
+        <p style="margin-top:0"><b>① 0:00–2:00　背景与目标</b></p>
+        <p>开场第一句就给"问题"，不要给"技术栈"：「这个项目起源于一次线上 Full GC 从 2 次/小时恶化到 40 次/小时，我想搞清楚到底是哪块内存在涨。」</p>
+        <p>只讲三件事：<b>为什么做、约束是什么、产出长什么样</b>。约束尤其加分——"只用 JDK 自带 API""控制在 120 行"，说明你做过取舍。</p>
+        <p class="anno">钩子：留一句"最后发现真正的问题不在 GC 参数上"，让对方想追问。失误：一上来就报"用了 Spring Boot + MySQL + Redis"。</p>
+      </div>
+      <div data-step="2">
+        <p style="margin-top:0"><b>② 2:00–6:00　技术方案</b></p>
+        <p>顺序固定：<b>整体一句话 → 采集 → 容器 → 代理</b>。每讲一个设计，补半句"为什么不用另一种做法"，这是区分"我跟着教程做的"和"我想过"的关键。</p>
+        <p>例："采集用 <code class="i">scheduleAtFixedRate</code> 而不是 <code class="i">Timer</code>，因为 Timer 单线程且一个任务抛异常会杀掉整个调度。"</p>
+        <p class="anno">钩子：讲到代理时提一句"这里有个顺序问题，我放到第三个部分讲"。</p>
+      </div>
+      <div data-step="3">
+        <p style="margin-top:0"><b>③ 6:00–10:00　一个坑（全场重点）</b></p>
+        <p>只讲一个，讲透五要素：<b>现象 → 假设 → 怎么验证 → 根因 → 修法</b>。这是唯一允许讲代码细节的段落，也是面试官判断"是否真动手"的地方。</p>
+        <p>推荐素材：先注入后代理导致日志时有时无。验证方式要具体："我把 <code class="i">getClass().getName()</code> 打出来，发现取到的是 <code class="i">OrderServiceImpl</code> 而不是 <code class="i">$Proxy0</code>。"</p>
+        <p class="anno">失误：讲成"我遇到了一个 bug，后来改好了"，没有验证过程等于没讲。</p>
+      </div>
+      <div data-step="4">
+        <p style="margin-top:0"><b>④ 10:00–13:00　数据与验证</b></p>
+        <p>主动交代"怎么测的"：工具、样本量、口径。数字要经得起三层追问——"0.3% CPU 怎么测的？"→ 对比开关采集时的进程 CPU；"压测多久？"→ 10 分钟稳定期取均值。</p>
+        <p>同时说清边界："这是本地单机压测，没有在真实集群验证过。" <b>主动划边界比夸大更可信。</b></p>
+      </div>
+      <div data-step="5">
+        <p style="margin-top:0"><b>⑤ 13:00–15:00　不足与下一步</b></p>
+        <p>给两个<b>有技术含量</b>的缺陷（没有 BeanDefinition 抽象、代理硬编码无切点），各配一个具体改法。最后把话递回去：「这块您想深入哪一部分？」</p>
+        <p class="anno">不要说"没什么不足"，也不要说"代码写得比较乱"。前者显得没想过，后者是无意义自贬。</p>
+      </div>
+    </div>
+    <div class="ctrl"><button data-act="prev">上一步</button><button data-act="next">下一步</button><button data-act="play">▶ 播放</button><button data-act="reset">重置</button><span class="idx">0 / 5</span></div>
+  </div>
+
+  <h3>时间轴总表</h3>
+  <table>
+    <tr><th>时间</th><th>段落</th><th>要讲的内容</th><th>目标</th></tr>
+    <tr><td>0:00–2:00</td><td>背景与目标</td><td>为什么做（线上排障时缺一个轻量监控 / 想搞懂 Spring 到底做了什么）、约束（只用 JDK、120 行内）、产出形态</td><td>让对方知道"要解决什么问题"</td></tr>
+    <tr><td>2:00–6:00</td><td>技术方案</td><td>整体架构一句话 + 三个关键设计：MXBean 采集 / 单例池与注入 / 代理顺序</td><td>展示技术密度，埋下追问点</td></tr>
+    <tr><td>6:00–10:00</td><td>一个坑</td><td>只讲一个，讲透：现象 → 排查 → 根因 → 修法 → 学到什么</td><td>证明你真的动过手</td></tr>
+    <tr><td>10:00–13:00</td><td>数据与验证</td><td>怎么测的、指标多少、边界情况怎么覆盖</td><td>证明结果可信</td></tr>
+    <tr><td>13:00–15:00</td><td>不足与下一步</td><td>主动说出 2 个缺陷 + 如果继续做会怎么改</td><td>展示判断力和自知</td></tr>
+  </table>
+
+  <div class="card">
+    <h4>第 3 段"一个坑"的两个可用素材</h4>
+    <div class="kv"><b>素材 A</b><span>先注入后代理 → 日志时有时无。排查发现字段持有的是原对象引用，改成"先代理再注入"后恢复；由此理解 Spring 为什么注入统一走 <code class="i">getBean()</code>。</span></div>
+    <div class="kv"><b>素材 B</b><span>GC 采集值一直是累计数，看不出当前压力。改成保存上次值做差分，并处理 <code class="i">-1</code>（该收集器不支持）的情况。</span></div>
+  </div>
+
+  <div class="card tip">
+    <h4>第 5 段"不足"怎么说才不减分</h4>
+    <p>不要说"没什么不足"（显得没想过），也不要说"代码写得乱"（无意义自贬）。要给<b>有技术含量的缺陷</b>：<br>
+    ① 没有 BeanDefinition 抽象，直接存实例，所以做不到懒加载和 prototype 作用域；<br>
+    ② 代理是硬编码的，没有切点匹配，Spring 用 <code class="i">BeanPostProcessor</code> 自动织入；<br>
+    ③ 采集是单机内存态，没有持久化和聚合，下一步想接 Micrometer 或写 Prometheus exporter。</p>
+  </div>
+
+  <div class="card warn">
+    <h4>时间控制的三个提醒</h4>
+    <div class="kv"><b>别超时</b><span>15 分钟讲到 20 分钟会被打断，宁可留 2 分钟给对方提问</span></div>
+    <div class="kv"><b>别念代码</b><span>技术点讲"为什么这么设计"，不是逐行解释语法</span></div>
+    <div class="kv"><b>留钩子</b><span>在"坑"那段故意留一句"这里其实还牵扯到循环依赖"，等对方追问——主动权在你手上</span></div>
+  </div>
+</section>
+
+<section id="s5">
+  <p class="kicker">05 / SELF CHECK</p>
+  <h2>模拟面试 <em>15 题</em></h2>
+  <p class="lead">每题只给答题要点，不给你完整答案——面试时要的是<b>能自己组织语言</b>，背整段答案反而会卡壳。先自己说一遍，再展开对答案。</p>
+
+  <details><summary>1. JVM 运行时内存区域怎么划分？哪些会 OOM？</summary>
+    <ul>
+      <li>线程私有：程序计数器（唯一不 OOM）、虚拟机栈、本地方法栈</li>
+      <li>线程共享：堆、方法区（JDK8 起为元空间，用本地内存）</li>
+      <li>直接内存：NIO 的 DirectByteBuffer，不受 <code>-Xmx</code> 限制</li>
+      <li>除 PC 外都可能 OOM；栈是 StackOverflowError（递归过深），堆是 OutOfMemoryError</li>
+    </ul>
+  </details>
+
+  <details><summary>2. 对象在内存里长什么样？</summary>
+    <ul>
+      <li>对象头：Mark Word（hash、GC 年龄、锁状态）+ 类型指针（指向 Klass）</li>
+      <li>实例数据：按字段类型宽度重排，父类字段在前</li>
+      <li>对齐填充：保证 8 字节对齐</li>
+      <li>开启压缩指针（<code>-XX:+UseCompressedOops</code>，堆 &lt; 32G 默认开）后引用占 4 字节；这也是"堆不要超过 32G"的原因</li>
+    </ul>
+  </details>
+
+  <details><summary>3. 怎么判断对象可以回收？GC Roots 有哪些？</summary>
+    <ul>
+      <li>可达性分析，不是引用计数（引用计数解决不了循环引用）</li>
+      <li>GC Roots：栈帧局部变量、静态属性、常量引用、JNI 引用、活跃线程、同步锁持有的对象、系统类加载器加载的类</li>
+      <li>不可达也不是立刻死：还要经过一次 <code>finalize()</code> 判定（实际很少用）</li>
+    </ul>
+  </details>
+
+  <details><summary>4. 强、软、弱、虚四种引用分别用在哪？</summary>
+    <ul>
+      <li>强引用：普通 <code>new</code>，不回收；泄漏的根源</li>
+      <li>软引用 SoftReference：内存不足才回收，适合做缓存</li>
+      <li>弱引用 WeakReference：下次 GC 必回收，<code>ThreadLocalMap</code> 的 key、<code>WeakHashMap</code></li>
+      <li>虚引用 PhantomReference：只为收到回收通知，配合 <code>ReferenceQueue</code> 管理堆外内存（DirectByteBuffer 的 Cleaner）</li>
+    </ul>
+  </details>
+
+  <details><summary>5. G1 的回收流程和适用场景？</summary>
+    <ul>
+      <li>堆划分为大小相等的 Region（1–32MB），逻辑上仍有 Eden/Survivor/Old/Humongous</li>
+      <li>Young GC：只回收年轻代 Region；Mixed GC：按"回收收益"优先回收部分老年代 Region</li>
+      <li>停顿可预测：<code>-XX:MaxGCPauseMillis</code> 是软目标，靠筛选 Region 数量控制</li>
+      <li>适合 4G 以上、追求低延迟的堆；超大堆（几十 G）可考虑 ZGC</li>
+    </ul>
+  </details>
+
+  <details><summary>6. 类加载的过程？什么时候才初始化？</summary>
+    <ul>
+      <li>加载 → 验证 → 准备（静态变量赋零值）→ 解析 → 初始化（执行 <code>&lt;clinit&gt;</code>）</li>
+      <li>初始化时机：new、访问静态字段/方法、反射、初始化子类、主类、MethodHandle 解析</li>
+      <li>被动引用不初始化：通过子类访问父类静态字段、数组定义 <code>Foo[]</code>、引用编译期常量</li>
+    </ul>
+  </details>
+
+  <details><summary>7. 双亲委派是什么？为什么需要？怎么打破？</summary>
+    <ul>
+      <li>收到加载请求先委派父加载器，父加载不了才自己加载（Bootstrap → Ext/Platform → App → 自定义）</li>
+      <li>作用：保证核心类唯一（不能自己写个 <code>java.lang.String</code>）、避免重复加载</li>
+      <li>打破方式：重写 <code>loadClass</code>（Tomcat 的 WebAppClassLoader 优先自己加载）、SPI 用 TCCL、OSGi 网状委派</li>
+    </ul>
+  </details>
+
+  <details><summary>8. 什么是 TCCL（线程上下文类加载器）？解决什么问题？</summary>
+    <ul>
+      <li>父加载器加载的类需要回调子加载器可见的实现类，双亲委派下拿不到</li>
+      <li>JDBC 的 <code>DriverManager</code>（rt.jar，由 Bootstrap 加载）要靠 TCCL 找到业务侧 jar 里的 Driver 实现</li>
+      <li>用法：<code>Thread.currentThread().setContextClassLoader(...)</code>；线程池场景要注意继承与污染</li>
+    </ul>
+  </details>
+
+  <details><summary>9. 线上 CPU 100% 怎么排查？</summary>
+    <ul>
+      <li>top 找进程 → <code>top -Hp &lt;pid&gt;</code> 找线程 → <code>printf "%x"</code> 转 hex → jstack → grep <code>nid=0x...</code></li>
+      <li>连打 3 次 dump 比对，避免"正好路过"</li>
+      <li>常见根因：死循环、正则回溯、频繁 GC（栈顶是 VM Thread）、大量线程上下文切换</li>
+      <li>容器环境改用 Arthas <code>thread -n 3</code> 绕过 PID 映射问题</li>
+    </ul>
+  </details>
+
+  <details><summary>10. 线上 OOM 怎么排查？</summary>
+    <ul>
+      <li>先看是哪种 OOM：heap space / Metaspace / Direct buffer / unable to create native thread</li>
+      <li>jstat 看老年代趋势与 FGC 频率；<code>jmap -histo:live</code> 看对象分布（注意会触发 Full GC）</li>
+      <li>dump 堆（或提前配 <code>HeapDumpOnOutOfMemoryError</code>），MAT 看支配树 + Path to GC Roots</li>
+      <li>区分泄漏与不足：FGC 后老年代不降才是泄漏；否则先看堆大小和单次数据量</li>
+    </ul>
+  </details>
+
+  <details><summary>11. 死锁怎么发现、怎么避免？</summary>
+    <ul>
+      <li>jstack 自动检测并打印 <code>Found one Java-level deadlock</code>，附 waiting to lock / locked 对照</li>
+      <li>四条件：互斥、占有并等待、不可剥夺、循环等待；工程上最常打破循环等待（统一加锁顺序）</li>
+      <li><code>tryLock(timeout)</code> 打破不可剥夺；一次性申请全部资源打破占有并等待</li>
+      <li>注意：Future 互等这类逻辑死锁 jstack 检测不到，得看业务调用链</li>
+    </ul>
+  </details>
+
+  <details><summary>12. Arthas 你常用哪些命令？</summary>
+    <ul>
+      <li><code>dashboard</code> 总览；<code>thread -n 3</code> 找忙线程；<code>thread -b</code> 找阻塞元凶</li>
+      <li><code>trace</code> 定位慢在哪个子调用；<code>watch</code> 看入参返回值；<code>jad</code> / <code>sc -d</code> 确认真实字节码与类加载器</li>
+      <li>原理：动态 attach + 字节码增强；有性能开销，必须加条件与次数限制，用完 <code>reset</code></li>
+    </ul>
+  </details>
+
+  <details><summary>13. mini-IOC 的原理讲一下？和 Spring 差在哪？</summary>
+    <ul>
+      <li>四步：扫描注解 → 反射实例化进单例池（ConcurrentHashMap）→ 按类型注入字段 → JDK 代理替换池中对象</li>
+      <li>关键顺序：先代理再注入，否则已注入字段仍指向原对象</li>
+      <li>和 Spring 的差距：没有 BeanDefinition 抽象、没有 BeanPostProcessor 扩展点、没有三级缓存解决循环依赖</li>
+    </ul>
+  </details>
+
+  <details><summary>14. 你项目里最难的一个点是什么？（追问：为什么难）</summary>
+    <ul>
+      <li>选一个"有现象、有排查、有结论"的点，不要选"配置很麻烦"</li>
+      <li>结构：现象 → 我的假设 → 怎么验证（具体命令/日志）→ 根因 → 修法 → 沉淀</li>
+      <li>收尾给一句"后来我把这条写进了团队排查手册"，体现工程闭环</li>
+    </ul>
+  </details>
+
+  <details><summary>15. 如果 QPS 涨 10 倍，你的项目会先崩在哪？</summary>
+    <ul>
+      <li>先给判断依据：哪个环节是单点、哪个是无界队列、哪个是同步阻塞</li>
+      <li>监控工具本身：单线程采集撑得住，但若改成 HTTP 拉取要防止慢客户端拖垮采集线程</li>
+      <li>给出分层方案：限流 → 异步化 → 水平扩容 → 降级采集频率</li>
+      <li>承认边界：个人项目没做过真实高并发验证，指标是在本地压测得出的</li>
+    </ul>
+  </details>
+
+  <div class="card tip" style="margin-top:26px">
+    <h4>D6 完成标准</h4>
+    <ul>
+      <li>项目 A 能跑出 4 行以上采样输出，且 GC 是增量、对 -1 做了兜底</li>
+      <li>项目 B 能跑通注入 + 代理，控制台出现 <code class="i">[cost]</code>，且能解释"先代理后注入"</li>
+      <li>两个项目各有一段 100 字以内的简历文案，含具体数字</li>
+      <li>15 道题能脱稿说出每题 3 个以上要点，卡壳的题标记出来回看 D1–D5</li>
+      <li>15 分钟自述能完整讲一遍并录音，回放时能找到至少一处可以更简洁的地方</li>
+    </ul>
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">全中 → 进 D7（周复盘）。</p>
+  </div>
+</section>
+
+<footer>W08 · D6 · 周项目与模拟面试　|　本页离线可用，直接双击打开</footer>
+</main>
+
+<script>
+const bar=document.getElementById('bar');
+addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(scrollY/Math.max(1,h)*100)+'%';},{passive:true});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.06});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-stepper]').forEach(root=>{
+  const stage=root.querySelector('.stage');
+  const items=[...stage.querySelectorAll('[data-step]')];
+  if(!items.length)return;
+  const max=Math.max(...items.map(i=>+i.dataset.step));
+  const idxEl=root.querySelector('.idx');
+  const bP=root.querySelector('[data-act="prev"]'),bN=root.querySelector('[data-act="next"]'),
+        bL=root.querySelector('[data-act="play"]'),bR=root.querySelector('[data-act="reset"]');
+  let cur=0,timer=null;
+  function render(){items.forEach(el=>el.classList.toggle('on',+el.dataset.step<=cur));
+    idxEl.textContent=cur+' / '+max;bP.disabled=cur===0;bN.disabled=cur===max;if(cur===max)stop();}
+  function go(n){cur=Math.max(0,Math.min(max,n));render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}bL.textContent='▶ 播放';}
+  function play(){if(timer){stop();return;}if(cur>=max)cur=0;bL.textContent='❚❚ 暂停';
+    timer=setInterval(()=>{if(cur>=max){stop();return;}go(cur+1);},1600);go(cur+1);}
+  bP.onclick=()=>{stop();go(cur-1);};bN.onclick=()=>{stop();go(cur+1);};
+  bL.onclick=play;bR.onclick=()=>{stop();go(0);};render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W08 索引 · JVM 与性能排查</title>
+<style>
+:root{--bg:#070b14;--line:rgba(151,171,209,.15);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#818cf8;--green:#3ddc97;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;padding:48px clamp(16px,4vw,48px);background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(129,140,248,.11),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(244,114,182,.08),transparent 62%);background-attachment:fixed}
+.wrap{max-width:940px;margin:0 auto}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 10px}
+h1{font-size:clamp(26px,3.4vw,38px);margin:0 0 10px;letter-spacing:-.03em;line-height:1.15}
+h1 b{background:linear-gradient(100deg,var(--c),#c7d2fe 45%,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin:0 0 26px;font-size:14px;max-width:660px}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin:0 0 8px}
+.bar i{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,var(--c),#f472b6);box-shadow:0 0 18px rgba(129,140,248,.5)}
+.meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-bottom:34px}
+.list{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:16px;padding:15px 18px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));text-decoration:none;color:inherit;transition:.22s}
+.row:hover{border-color:rgba(129,140,248,.4);transform:translateX(4px);box-shadow:0 0 24px rgba(129,140,248,.12)}
+.num{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--c);flex:0 0 auto;width:34px}
+.body{flex:1;min-width:0}
+.title{font-size:15px;font-weight:600;margin-bottom:3px}
+.desc{font-size:12.5px;color:var(--muted)}
+.tag{font-family:var(--mono);font-size:10.5px;padding:3px 9px;border-radius:99px;flex:0 0 auto;border:1px solid rgba(61,220,151,.3);color:var(--green);background:rgba(61,220,151,.08)}
+.note{margin-top:34px;border:1px solid rgba(129,140,248,.24);border-radius:14px;padding:16px 20px;background:linear-gradient(160deg,rgba(129,140,248,.07),transparent)}
+.note b{color:var(--c)}
+.note p{margin:6px 0 0;font-size:13px;color:var(--text2);line-height:1.75}
+footer{margin-top:36px;color:var(--faint);font-size:11.5px;text-align:center;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">WEEK 08 · JVM 与性能排查</p>
+  <h1>这一周的<b>学习索引</b></h1>
+  <p class="sub">7 天 · 21 个任务 · 约 17.5 小时。理解内存、GC、类加载，能用工具定位线上问题。周项目：JVM 监控小工具 + mini-IOC。</p>
+
+  <div class="bar"><i></i></div>
+  <div class="meta"><span>已完成 7 / 7 天</span><span>进度 100%</span></div>
+
+  <div class="list">
+    <a class="row" href="w08-d01-runtime-data-area.html">
+      <span class="num">D1</span>
+      <span class="body"><span class="title">运行时数据区</span>
+      <span class="desc">五大区域 · 栈帧结构 · 堆与新生代比例 · 对象布局与指针压缩 · 元空间 · 五种 OOM 对照</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w08-d02-gc.html">
+      <span class="num">D2</span>
+      <span class="body"><span class="title">垃圾回收</span>
+      <span class="desc">可达性分析与 GC Roots · 四种引用 · 对象晋升 · 收集器演进 · G1 Region 模型 · GC 日志解读</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w08-d03-classloading.html">
+      <span class="num">D3</span>
+      <span class="body"><span class="title">类加载机制</span>
+      <span class="desc">五阶段与准备零值 · 双亲委派链路 · 打破委派三种方式 · TCCL 与 SPI · 自定义 ClassLoader · 热部署</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w08-d04-troubleshooting.html">
+      <span class="num">D4</span>
+      <span class="body"><span class="title">线上问题排查</span>
+      <span class="desc">CPU 100% 五步定位 · 内存泄漏 · 死锁 · GC 频繁 · 工具矩阵 · Arthas · 排查报告模板</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w08-d05-mini-ioc.html">
+      <span class="num">D5</span>
+      <span class="body"><span class="title">手写 mini-IOC</span>
+      <span class="desc">自定义注解 · 扫描实例化 · 反射注入 · 动态代理增强 · 与 Spring 的逐项映射</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w08-d06-project-interview.html">
+      <span class="num">D6</span>
+      <span class="body"><span class="title">周项目与模拟面试</span>
+      <span class="desc">JVM 监控小工具 · mini-IOC 交付 · 简历写法 · 15 道模拟面试题 · 项目自述脚本</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w08-d07-review.html">
+      <span class="num">D7</span>
+      <span class="body"><span class="title">周复盘</span>
+      <span class="desc">六天串联 · 自检表 · 快问快答 · W09 Spring 预告</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+  </div>
+
+  <div class="note">
+    <b>这一周的重心</b>
+    <p>JVM 面试的套路很清楚：<b>内存区域能画、GC 流程能讲、类加载会委派、线上问题会排查</b>。前三个是八股，第四个是区分"背过"和"做过"的地方。</p>
+    <p>D4 的排查路径（top → jstack → 定位代码）建议在本地真的构造一次 CPU 100% 和死锁，跑一遍命令，这比看十遍文档有用。</p>
+  </div>
+
+  <footer>W08 · JVM 与性能排查　·　本页离线可用</footer>
+</div>
+</body>
+</html>

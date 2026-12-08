@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>W07 索引 · Java 并发编程</title>
+<style>
+:root{--bg:#070b14;--line:rgba(151,171,209,.15);--text:#e9effc;--text2:#c3cee4;--muted:#8b99b3;--faint:#5d6a83;--c:#f43f5e;--green:#3ddc97;--mono:"Cascadia Code",Consolas,monospace;--font:"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;padding:48px clamp(16px,4vw,48px);background-image:radial-gradient(ellipse 50% 40% at 8% -6%,rgba(244,63,94,.10),transparent 60%),radial-gradient(ellipse 45% 42% at 94% 4%,rgba(167,139,250,.08),transparent 62%);background-attachment:fixed}
+.wrap{max-width:940px;margin:0 auto}
+.kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c);margin:0 0 10px}
+h1{font-size:clamp(26px,3.4vw,38px);margin:0 0 10px;letter-spacing:-.03em;line-height:1.15}
+h1 b{background:linear-gradient(100deg,var(--c),#fda4af 45%,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin:0 0 26px;font-size:14px;max-width:660px}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin:0 0 8px}
+.bar i{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,var(--c),#a78bfa);box-shadow:0 0 18px rgba(244,63,94,.5)}
+.meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-bottom:34px}
+.list{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:16px;padding:15px 18px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012));text-decoration:none;color:inherit;transition:.22s}
+.row:hover{border-color:rgba(244,63,94,.4);transform:translateX(4px);box-shadow:0 0 24px rgba(244,63,94,.12)}
+.num{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--c);flex:0 0 auto;width:34px}
+.body{flex:1;min-width:0}
+.title{font-size:15px;font-weight:600;margin-bottom:3px}
+.desc{font-size:12.5px;color:var(--muted)}
+.tag{font-family:var(--mono);font-size:10.5px;padding:3px 9px;border-radius:99px;flex:0 0 auto;border:1px solid rgba(61,220,151,.3);color:var(--green);background:rgba(61,220,151,.08)}
+.note{margin-top:34px;border:1px solid rgba(244,63,94,.24);border-radius:14px;padding:16px 20px;background:linear-gradient(160deg,rgba(244,63,94,.07),transparent)}
+.note b{color:var(--c)}
+.note p{margin:6px 0 0;font-size:13px;color:var(--text2);line-height:1.75}
+footer{margin-top:36px;color:var(--faint);font-size:11.5px;text-align:center;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">WEEK 07 · Java 并发编程</p>
+  <h1>这一周的<b>学习索引</b></h1>
+  <p class="sub">7 天 · 21 个任务 · 约 17.5 小时。整条 Java 线最难、也最能拉开差距的一周。周项目：并发任务编排 + 简易线程池。</p>
+
+  <div class="bar"><i></i></div>
+  <div class="meta"><span>已完成 7 / 7 天</span><span>进度 100%</span></div>
+
+  <div class="list">
+    <a class="row" href="w07-d01-thread-basics.html">
+      <span class="num">D1</span>
+      <span class="body"><span class="title">线程基础</span>
+      <span class="desc">六状态转换 · 四种创建方式 · interrupt 协作式中断 · join 与守护线程 · 上下文切换 · 分段下载器</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w07-d02-jmm-volatile.html">
+      <span class="num">D2</span>
+      <span class="body"><span class="title">JMM 与 volatile</span>
+      <span class="desc">主内存/工作内存 · 三大特性 · 指令重排 · happens-before 八条 · volatile 语义与内存屏障 · DCL 单例</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w07-d03-synchronized-aqs.html">
+      <span class="num">D3</span>
+      <span class="body"><span class="title">synchronized 与 AQS</span>
+      <span class="desc">对象头 Mark Word · 锁升级四阶段 · Monitor · AQS state 与 CLH 队列 · ReentrantLock · Condition 有界队列</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w07-d04-threadpool.html">
+      <span class="num">D4</span>
+      <span class="body"><span class="title">线程池与 CompletableFuture</span>
+      <span class="desc">七大参数 · 执行流程 · 四种拒绝策略 · 队列选择 · 线程数估算 · 优雅关闭与监控 · 异步编排</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w07-d05-cas-concurrent.html">
+      <span class="num">D5</span>
+      <span class="body"><span class="title">CAS、原子类与并发容器</span>
+      <span class="desc">CAS 原理与三大问题 · ABA · 原子类家族 · LongAdder 分段 · 伪共享 · BlockingQueue · COW</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w07-d06-threadlocal.html">
+      <span class="num">D6</span>
+      <span class="body"><span class="title">ThreadLocal 与并发复盘</span>
+      <span class="desc">ThreadLocalMap 结构 · 弱引用与内存泄漏 · 线程池透传 · TTL · 并发问题排查思路</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+    <a class="row" href="w07-d07-review.html">
+      <span class="num">D7</span>
+      <span class="body"><span class="title">周复盘</span>
+      <span class="desc">六天知识串联 · 自检表 · 快问快答 · W08 预告</span></span>
+      <span class="tag">已就绪</span>
+    </a>
+  </div>
+
+  <div class="note">
+    <b>这一周的重心</b>
+    <p>并发是面试区分度最高的一块。<b>锁升级、AQS 队列、线程池执行流程</b>这三张图必须能手画；<b>ThreadLocal 内存泄漏、volatile 不保证原子性、CAS 的 ABA</b>这三个坑必须能讲清原因。</p>
+    <p>周项目是"并发任务编排 + 简易线程池"，正好把 D1/D4/D5 串起来。</p>
+  </div>
+
+  <footer>W07 · Java 并发编程　·　本页离线可用</footer>
+</div>
+</body>
+</html>
